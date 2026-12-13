@@ -1,0 +1,904 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Obra Clara · Las Encinas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #242521;
+      background: #f8f8f5;
+      font:
+        14px Arial,
+        sans-serif;
+      --accent: #fa6127;
+      --line: #e6e6e0;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 11px 14px;
+      max-width: 100%;
+    }
+    button {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      font-weight: 600;
+      transition: 0.16s;
+    }
+    button:hover {
+      filter: brightness(0.94);
+    }
+    svg {
+      width: 18px;
+      height: 18px;
+      flex: none;
+      vertical-align: middle;
+    }
+    aside {
+      background: #20221f;
+      color: #fafaf7;
+      width: 218px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      padding: 30px 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: auto;
+    }
+    .logo {
+      font-size: 23px;
+      letter-spacing: -1px;
+      padding: 0 10px 38px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo svg {
+      width: 30px;
+      height: 32px;
+    }
+    aside button {
+      width: 100%;
+      justify-content: start;
+      padding: 14px;
+      background: none;
+      border: 0;
+      color: #cbcdc7;
+      font-weight: 400;
+      margin-bottom: 4px;
+      gap: 12px;
+    }
+    aside button:hover,
+    .active {
+      background: #383b35;
+      color: white;
+    }
+    .active svg {
+      color: #ff8956;
+    }
+    aside small {
+      margin: 26px 13px 10px;
+      color: #a6a8a0;
+    }
+    small {
+      font-size: 10px;
+      letter-spacing: 1.35px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+    main {
+      margin-left: 218px;
+    }
+    header,
+    .flex,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      height: 70px;
+      padding: 0 4%;
+      background: white;
+      border-bottom: 1px solid var(--line);
+    }
+    .grow {
+      flex: 1;
+      min-width: 0;
+    }
+    .muted,
+    p,
+    time {
+      color: #71746e;
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .avatar,
+    .icon {
+      background: #ffe5d4;
+      color: #863716;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-weight: bold;
+      font-size: 12px;
+    }
+    section {
+      padding: 32px 4%;
+      max-width: 1450px;
+      margin: auto;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 31px;
+      letter-spacing: -1.3px;
+    }
+    h2 {
+      font-size: 19px;
+      letter-spacing: -0.6px;
+    }
+    h3 {
+      font-size: 16px;
+    }
+    p {
+      line-height: 1.55;
+      margin-top: 5px;
+    }
+    .primary {
+      background: #ed5015;
+      color: white;
+      border: 0;
+      padding: 13px 17px;
+    }
+    .dark {
+      background: #242521;
+      color: white;
+      border: 0;
+    }
+    .metrics,
+    .columns,
+    .grid {
+      display: grid;
+      gap: 16px;
+      margin: 24px 0;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .card,
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: white;
+      overflow: hidden;
+      box-shadow: 0 2px 3px #20201003;
+    }
+    .metric {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      gap: 14px;
+      font-size: 13px;
+      font-weight: 400;
+      color: #62655e;
+    }
+    .metric b {
+      font-size: 30px;
+      line-height: 1;
+      color: #20221f;
+      letter-spacing: -1px;
+    }
+    .metric .flex {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .icon {
+      border-radius: 10px;
+      width: 32px;
+      height: 32px;
+    }
+    .hero {
+      background: #ffead9;
+      position: relative;
+      padding: 26px 30px;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .hero article {
+      position: relative;
+      width: 59%;
+    }
+    .hero small {
+      color: #a63b0e;
+    }
+    .hero h2 {
+      font-size: 24px;
+      margin-top: 12px;
+      letter-spacing: -0.9px;
+    }
+    .hero p {
+      color: #655447;
+      max-width: 450px;
+      margin: 9px 0 19px;
+      font-size: 14px;
+    }
+    .art {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 44%;
+      height: 100%;
+    }
+    .columns {
+      grid-template-columns: minmax(0, 1.8fr) minmax(290px, 1fr);
+      align-items: start;
+    }
+    .head,
+    .row {
+      padding: 19px 21px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .link {
+      border: 0;
+      background: transparent;
+      color: #ba410f;
+      font-size: 13px;
+      padding: 6px;
+    }
+    .row {
+      border: 0;
+      border-top: 1px solid #eeeee9;
+      border-radius: 0;
+      text-align: left;
+      width: 100%;
+      font-size: 14px;
+      justify-content: start;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+    .row p {
+      margin-top: 3px;
+      font-size: 12px;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f2f3ef;
+      color: #565c53;
+      font-size: 12px;
+      padding: 5px 9px;
+      border-radius: 7px;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .hot {
+      background: #ffebe6;
+      color: #ae321b;
+    }
+    .ok {
+      background: #e2f5ec;
+      color: #186542;
+    }
+    .pending {
+      background: #fff2cf;
+      color: #865509;
+    }
+    .tools {
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+    .tools input {
+      flex: 1;
+      min-width: 180px;
+    }
+    dialog {
+      border: 0;
+      padding: 26px;
+      border-radius: 18px;
+      width: min(490px, 94%);
+      color: inherit;
+    }
+    dialog::backdrop {
+      background: #1b201d66;
+    }
+    dialog form,
+    dialog label {
+      display: grid;
+      gap: 9px;
+    }
+    dialog form {
+      gap: 17px;
+      margin-top: 20px;
+    }
+    dialog .row {
+      padding: 12px 0;
+    }
+    dialog h2 {
+      margin-bottom: 6px;
+    }
+    dialog .flex {
+      flex-wrap: wrap;
+    }
+    .grid button {
+      flex-direction: column;
+      min-height: 80px;
+    }
+    .empty {
+      padding: 28px;
+      color: #71746e;
+    }
+    @media (max-width: 1120px) {
+      aside {
+        width: 182px;
+        padding: 24px 9px;
+      }
+      main {
+        margin-left: 182px;
+      }
+      .columns {
+        grid-template-columns: 1fr;
+      }
+      .metrics {
+        gap: 8px;
+      }
+      .metric {
+        padding: 13px;
+      }
+      .logo {
+        font-size: 20px;
+      }
+    }
+    @media (max-width: 880px) {
+      aside {
+        width: 100%;
+        inset: auto 0 0;
+        height: 68px;
+        flex-direction: row;
+        z-index: 2;
+        padding: 5px;
+      }
+      aside small,
+      .logo,
+      aside .grow,
+      aside .reset {
+        display: none;
+      }
+      aside button {
+        justify-content: center;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 11px;
+        padding: 5px;
+        margin: 0;
+      }
+      main {
+        margin: 0 0 68px;
+      }
+      header {
+        height: 58px;
+      }
+      section {
+        padding: 22px 4%;
+      }
+      .art {
+        width: 38%;
+      }
+      .hero article {
+        width: 68%;
+      }
+    }
+    @media (max-width: 620px) {
+      .metrics {
+        grid-template-columns: 1fr 1fr;
+        margin: 18px 0;
+      }
+      .metric {
+        gap: 5px;
+      }
+      .metric b {
+        font-size: 25px;
+      }
+      .hero {
+        padding: 20px;
+      }
+      .hero article {
+        width: 100%;
+      }
+      .art {
+        width: 45%;
+        height: 76px;
+      }
+      .hero h2 {
+        font-size: 21px;
+      }
+      .hero p {
+        margin-bottom: 25px;
+      }
+      .hero button {
+        font-size: 12px;
+        padding: 11px;
+      }
+      .row,
+      .head {
+        padding: 15px 12px;
+        gap: 8px;
+      }
+      .row .icon,
+      header .muted,
+      .hide {
+        display: none;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      .primary {
+        padding: 11px;
+        font-size: 12px;
+      }
+      .grid {
+        gap: 6px;
+      }
+      .grid button {
+        padding: 6px;
+        font-size: 12px;
+      }
+      .grid .tag {
+        font-size: 10px;
+        padding: 4px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      .tag {
+        font-size: 11px;
+      }
+      .columns {
+        margin-top: 17px;
+      }
+      header {
+        gap: 7px;
+      }
+    }
+  </style>
+  <aside></aside>
+  <main>
+    <header></header>
+    <section></section>
+  </main>
+  <dialog></dialog>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      modal = $("dialog");
+    const paths = {
+      Inicio: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+      Incidencias: "M3 5h18v15H3z M3 13h5l2 3h4l2-3h5",
+      Agenda: "M3 5h18v16H3z M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2",
+      Edificios: "M4 21V3h11v18M15 9h5v12M2 21h20M8 7h3m-3 4h3m-3 4h3",
+      Urgentes: "M12 3 2 21h20z M12 10v4m0 3v.2",
+      Resueltas: "M21 12a9 9 0 1 1-9-9q3 0 5 1M9 11l3 3 9-9",
+      add: "M12 5v14M5 12h14",
+      arrow: "M4 12h16m-6-6 6 6-6 6",
+      star: "M10 3Q10 12 2 13Q10 14 10 22Q11 14 19 13Q11 12 10 3M19 2v6m-3-3h6",
+      reset: "M3 11a9 9 0 1 1 2 7M3 4v7h7",
+      buyer: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
+      water: "M12 2Q5 11 5 15a7 7 0 0 0 14 0Q19 11 12 2zM9 15q0 2 2 2",
+      tool: "M14 4a6 6 0 0 0-5 8L3 18l3 3 6-6a6 6 0 0 0 8-7l-4 4-4-4z",
+    };
+    const icon = (k) =>
+      '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+      paths[k] +
+      '"/></svg>';
+    const art = `<svg class="art" viewBox="0 0 420 215" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+<defs><pattern id="slats" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M1 0v4" stroke="#984726" stroke-width=".65"/></pattern>
+<g id="tower" stroke="#8c4529" stroke-width=".85"><g transform="skewY(-13)">
+<path fill="#fff5e8" d="M0 0h130v200H0z"/>
+${[0, 32, 64, 96, 128, 160].map((y) => `<g transform="translate(0 ${y})"><path fill="#f3a570" d="M0 0h130v6H0z"/><path d="M10 31V6h32v25m-17 0V6m28 25V6h27v25m-13 0V6m25 25V6h28v25m-14 0V6" fill="#ffdbbd"/><path d="M-5 19h135v11H-5z" fill="url(#slats)"/><path d="M-5 30h135v4H-5z" fill="#fff1df"/></g>`).join("")}</g>
+<g transform="translate(130 -30) skewY(24)"><path fill="#e58c59" d="M0 0h68v210H0z"/>${[0, 32, 64, 96, 128, 160].map((y) => `<path fill="url(#slats)" d="M0 ${y}h68v4H0z m12 6h13v23H12z m28 0h13v23H40z"/>`).join("")}</g></g></defs>
+<circle fill="#ff8953" cx="258" cy="106" r="95"/>
+<g fill="none" stroke="#ab5732"><path d="M53 67q8-2 12 4 4-8 12-9m5-15q5-1 9 3 2-6 9-7"/></g>
+<use href="#tower" transform="translate(290 118) scale(.8)"/><use href="#tower" transform="translate(135 67)"/><use href="#tower" transform="translate(40 145) scale(.64)"/>
+${[18, 38, 119, 328, 355, 397].map((x, i) => `<g transform="translate(${x} 218) scale(${0.55 + (i % 3) * 0.22})" stroke="#8c4529"><path d="M0-12C-31-10-10-95 0-97S29-9 0-12" fill="#ffb57d"/><path d="M0 0v-82m0 42 10-18M0-31l-11-18" fill="none"/></g>`).join("")}</svg>`;
+  </script>
+  <script>
+    const key = "obraClaraPilot1",
+      today = "2026-12-13";
+    const trades = ["Fontanería", "Carpintería", "Electricidad", "Pintura"],
+      companies = ["Aguaclara", "Roble Sur", "Luz Norte", "Color Norte"];
+    const sample = [
+      ["B5B", "Humedad en el techo del baño", 0],
+      ["A2C", "Persiana bloqueada en el salón", 1],
+      ["C1A", "Enchufe sin corriente", 2],
+      ["B4B", "Filtración junto a la ducha", 0],
+      ["A3B", "Grieta en la pared del salón", 3],
+      ["B3B", "Gotera sobre el lavabo", 0],
+      ["B2B", "Mancha de agua en el baño", 0],
+      ["B1B", "Humedad junto a la bajante", 0],
+      ["C4A", "Puerta del dormitorio desajustada", 1],
+      ["A5D", "Pintura levantada en el pasillo", 3],
+      ["C2B", "Fallo en el cuadro eléctrico", 2],
+      ["A1A", "Rodapié suelto", 1],
+      ["C3B", "Desconchón en la entrada", 3],
+      ["B3A", "Interruptor averiado", 2],
+      ["A4C", "Ventana desajustada", 1],
+    ].map(([home, title, t], i) => ({
+      home,
+      title,
+      t,
+      id: 1075 - i,
+      name: [
+        "Lucía Castro",
+        "Luis Sanz",
+        "Eva Lara",
+        "Pablo Ruiz",
+        "Marta Vidal",
+        "Ana Gil",
+        "David Sol",
+        "Irene Marín",
+        "Sonia García",
+        "Mario Vega",
+        "Álex Mora",
+        "Juan Alba",
+        "Lola Ortiz",
+        "María Cano",
+        "Paula Vela",
+      ][i],
+      urgent: [0, 2, 10].includes(i),
+      done: i >= 12,
+      slot:
+        i >= 8 && i < 12
+          ? today + "T" + ["09:00", "10:30", "12:00", "16:00"][i - 8]
+          : "",
+      confirmed: i === 8 || i === 10,
+    }));
+    let data = JSON.parse(localStorage.getItem(key)) || structuredClone(sample),
+      page = "Inicio",
+      filter = "Abiertas",
+      query = "",
+      block = "B";
+    const esc = (x) =>
+      String(x)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    const home = (c) => c.home[0] + " · " + c.home[1] + "º" + c.home[2];
+    const openCases = () => data.filter((c) => !c.done),
+      agenda = () =>
+        openCases()
+          .filter((c) => c.slot)
+          .sort((a, b) => a.slot.localeCompare(b.slot));
+    const group = () =>
+      openCases().filter((c) => c.t === 0 && c.home[0] === "B" && !c.slot);
+    const badge = (c) =>
+      c.done
+        ? '<span class="tag ok">Resuelta</span>'
+        : c.urgent
+          ? '<span class="tag hot">Urgente</span>'
+          : '<span class="tag">Abierta</span>';
+    const visit = (c) =>
+      !c.slot ? "Sin cita" : c.confirmed ? "Confirmada" : "Por confirmar";
+    const date = (c) =>
+      c.slot.slice(8, 10) + "/" + c.slot.slice(5, 7) + " · " + c.slot.slice(11);
+    const btn = (label, action, cl = "") =>
+      `<button type="button" class="${cl}" onclick="${action}">${label}</button>`;
+    const jump = (label, p, f = "Abiertas", cl = "link") =>
+      btn(label, `go('${p}','${f}')`, cl);
+    function go(p, f = "Abiertas") {
+      page = p;
+      filter = f;
+      query = "";
+      modal.close();
+      render();
+      scrollTo(0, 0);
+    }
+    function save() {
+      localStorage.setItem(key, JSON.stringify(data));
+      modal.close();
+      render();
+    }
+    const empty = '<div class="empty">No hay resultados en esta vista.</div>';
+    function rows(list, slots = false) {
+      return (
+        list
+          .map((c) =>
+            btn(
+              slots
+                ? `<b>${c.slot.slice(11)}</b><div class="grow">${companies[c.t]}<p>${home(c)} · ${visit(c)}</p></div><span class="tag ${c.confirmed ? "ok" : "pending"}">${c.slot.slice(8, 10)}/${c.slot.slice(5, 7)}</span>`
+                : `<span class="icon" style="background:#f5f4ef;color:#565951">${icon(c.t ? "tool" : "water")}</span><div class="grow">${esc(c.title)}<p>#${c.id} · ${home(c)} · ${trades[c.t]}${c.slot ? " · " + date(c) : ""}</p></div>${badge(c)}`,
+              "detail(" + c.id + ")",
+              "row",
+            ),
+          )
+          .join("") || empty
+      );
+    }
+    function dashboard() {
+      const free = group(),
+        active = openCases(),
+        visits = agenda();
+      const metrics = [
+        ["Abiertas", active.length, "Incidencias", "#ffe8d9", "#c64a16"],
+        [
+          "Urgentes",
+          active.filter((c) => c.urgent).length,
+          "Urgentes",
+          "#ffe5e2",
+          "#be4033",
+        ],
+        [
+          "Visitas de hoy",
+          visits.filter((c) => c.slot.startsWith(today)).length,
+          "Agenda",
+          "#e6edff",
+          "#4669b3",
+        ],
+        [
+          "Resueltas",
+          data.length - active.length,
+          "Resueltas",
+          "#dff3e8",
+          "#247351",
+        ],
+      ];
+      return `<div class="metrics">${metrics.map(([label, n, k, bg, fg]) => jump(`<div class="flex">${label}<span class="icon" style="background:${bg};color:${fg}">${icon(k)}</span></div><b>${n}</b>`, k === "Agenda" ? k : "Incidencias", label, "metric")).join("")}</div>
+ <div class="hero">${art}<article><small>${icon("star")} &nbsp; Sugerencia de coordinación</small>
+ ${
+   free.length > 1
+     ? `<h2>${free.length} viviendas, una sola visita</h2><p>El edificio B tiene ${free.length} avisos de fontanería sin cita. Coordina una visita conjunta con Aguaclara.</p>${btn("Revisar propuesta " + icon("arrow"), "plan(group())", "dark")}`
+     : `<h2>Agenda actualizada</h2><p>Consulta las citas pendientes y confirma los horarios con cada vivienda.</p>${jump("Ver agenda →", "Agenda", "Todas", "dark")}`
+ }</article></div>
+ <div class="columns"><div class="card"><div class="head"><h2>Incidencias recientes</h2>${jump("Ver todas →", "Incidencias")}</div>${rows(active.slice(0, 5))}</div>
+ <div class="card"><div class="head"><h2>Agenda de hoy</h2>${jump("Ver agenda →", "Agenda", "Todas")}</div>${rows(
+   visits.filter((c) => c.slot.startsWith(today)),
+   true,
+ )}</div></div>`;
+    }
+    function list() {
+      const q = query.trim().toLowerCase();
+      $("#cases").innerHTML = rows(
+        data.filter(
+          (c) =>
+            (filter === "Todas" ||
+              (filter === "Resueltas"
+                ? c.done
+                : !c.done &&
+                  (filter === "Abiertas" ||
+                    (filter === "Urgentes" ? c.urgent : !c.slot)))) &&
+            [c.title, c.name, trades[c.t], home(c), c.home, "#" + c.id]
+              .join(" ")
+              .toLowerCase()
+              .includes(q),
+        ),
+      );
+    }
+    const options = (a, v) =>
+      a
+        .map((x) => `<option ${v === x ? "selected" : ""}>${x}</option>`)
+        .join("");
+    function building() {
+      let html = "";
+      for (let i = 5; i; i--)
+        for (let letter of "ABCD") {
+          const h = block + i + letter,
+            matches = openCases().filter((c) => c.home === h);
+          html += btn(
+            i +
+              "º" +
+              letter +
+              (matches.length
+                ? badge(matches.find((c) => c.urgent) || matches[0])
+                : '<span class="tag ok">Sin avisos</span>'),
+            `unit('${h}')`,
+          );
+        }
+      return `<div class="tools flex">${[..."ABC"].map((x) => btn("Edificio " + x, `block='${x}';render()`, x === block ? "dark" : "")).join("")}</div><p>Selecciona una vivienda para consultar su historial o registrar un aviso.</p><div class="grid">${html}</div>`;
+    }
+    function render() {
+      $("aside").innerHTML =
+        `<b class="logo"><svg viewBox="0 0 32 32" fill="#ff682b"><path d="M1 30V10L15 2v28zM18 2l13 8v20H18z"/><path fill="#20221f" d="M7 30V15l5-3v18zm14 0V12l5 3v15z"/></svg>Obra Clara</b><small>Operaciones</small>${Object.keys(
+          paths,
+        )
+          .slice(0, 4)
+          .map((k) =>
+            jump(
+              icon(k) + k,
+              k,
+              k === "Agenda" ? "Todas" : "Abiertas",
+              page === k ? "active" : "",
+            ),
+          )
+          .join(
+            "",
+          )}<div class="grow"></div>${btn(icon("reset") + "Reiniciar demo", "restart()", "reset")}`;
+      $("header").innerHTML =
+        icon("Edificios") +
+        '<b class="grow">Las Encinas</b><span class="muted">Demo local</span>' +
+        btn(icon("buyer") + "Comprador", "create(true)", "link") +
+        '<span class="avatar">MR</span>';
+      $("section").innerHTML =
+        `<div class="flex"><div class="grow"><h1>${page === "Inicio" ? "Buenos días, María" : page}</h1><p>13 de diciembre de 2026</p></div>${btn(icon("add") + "Nueva incidencia", "create()", "primary")}</div>` +
+        (page === "Inicio"
+          ? dashboard()
+          : page === "Incidencias"
+            ? `<div class="tools flex"><input type="search" aria-label="Buscar" placeholder="Buscar por vivienda, nombre, oficio o referencia" oninput="query=this.value;list()"><select aria-label="Estado" onchange="filter=this.value;list()">${options(["Abiertas", "Urgentes", "Sin cita", "Resueltas", "Todas"], filter)}</select></div><div class="card" id="cases"></div>`
+            : page === "Agenda"
+              ? `<div class="tools flex">${["Todas", "Visitas de hoy", "Por confirmar", "Confirmada"].map((x) => jump(x === "Confirmada" ? "Confirmadas" : x, "Agenda", x, x === filter ? "dark" : "")).join("")}</div><div class="card">${rows(
+                  agenda().filter(
+                    (c) =>
+                      filter === "Todas" ||
+                      visit(c) === filter ||
+                      (filter === "Visitas de hoy" && c.slot.startsWith(today)),
+                  ),
+                  true,
+                )}</div>`
+              : building()) +
+        `<center style="margin-top:22px">${btn("Restablecer datos de ejemplo", "restart()", "link")}</center>`;
+      if ($("#cases")) {
+        $("input[type=search]").value = query;
+        list();
+      }
+    }
+    function restart() {
+      if (confirm("¿Restablecer esta demo y descartar los cambios locales?")) {
+        data = structuredClone(sample);
+        save();
+        go("Inicio");
+      }
+    }
+    function show(title, html) {
+      modal.innerHTML =
+        '<div class="flex"><h2 class="grow">' +
+        title +
+        "</h2>" +
+        btn("Cerrar", "modal.close()", "link") +
+        "</div>" +
+        html;
+      if (!modal.open) modal.showModal();
+    }
+    function unit(h) {
+      show(
+        "Edificio " + h[0] + " · " + h.slice(1),
+        rows(data.filter((c) => c.home === h)) +
+          btn("Nueva incidencia", `create(false,'${h}')`, "primary"),
+      );
+    }
+    const find = (id) => data.find((c) => c.id === id);
+    function detail(id) {
+      const c = find(id);
+      show(
+        "Incidencia #" + id,
+        `<form><h3 style="overflow-wrap:anywhere">${esc(c.title)}</h3><p>${esc(c.name)} · Edificio ${home(c)} · ${trades[c.t]}</p>
+ <div>${badge(c)}</div><hr style="width:100%;border:1px solid #eee">
+ ${
+   !c.done
+     ? `<b>${companies[c.t]} · ${visit(c)}</b>${c.slot ? date(c) : ""}
+ ${c.slot && !c.confirmed ? btn("Simular confirmación", "find(" + id + ").confirmed=true;save();detail(" + id + ")", "primary") : ""}
+ ${btn(c.slot ? "Cambiar horario" : "Proponer visita", "plan([find(" + id + ")])", "dark")}
+ ${btn(c.urgent ? "Quitar prioridad" : "Marcar urgente", "find(" + id + ").urgent=!find(" + id + ").urgent;save();detail(" + id + ")")}`
+     : ""
+ }
+ ${btn(c.done ? "Reabrir incidencia" : "Marcar como resuelta", "resolveCase(" + id + ")")}</form>`,
+      );
+    }
+    function resolveCase(id) {
+      const c = find(id);
+      c.done = !c.done;
+      c.slot = "";
+      c.confirmed = false;
+      save();
+    }
+    function plan(cases) {
+      show(
+        "Propuesta de visita",
+        `<p>${companies[cases[0].t]} · 30 minutos por vivienda</p><form>
+ <label>Fecha<input type="date" name="day" min="${today}" value="${cases[0].slot.slice(0, 10) || "2026-12-14"}" required></label>
+ <label>Hora de inicio<input type="time" name="start" min="08:00" max="18:30" step="1800" value="${cases[0].slot.slice(11) || "09:00"}" required></label>
+ <div>${cases.map((c) => `<label class="row flex"><input type="checkbox" checked value="${c.id}"><span class="grow">${home(c)} · ${esc(c.name)}</span><b></b></label>`).join("")}</div>
+ <p role="alert"></p><button class="primary">Proponer horarios</button><p>Simulación local. No se envían mensajes reales.</p></form>`,
+      );
+      const form = modal.querySelector("form");
+      function check() {
+        let mins = form.start.valueAsNumber / 60000,
+          issue = "",
+          slots = [];
+        for (const box of form.querySelectorAll("[type=checkbox]")) {
+          const label = box.parentNode.lastChild;
+          label.textContent = "";
+          if (!box.checked) continue;
+          const c = find(+box.value),
+            time = Number.isFinite(mins)
+              ? new Date(mins * 60000).toISOString().slice(11, 16)
+              : "",
+            slot = form.day.value + "T" + time;
+          label.textContent = time;
+          if (mins > 1110)
+            issue = "El último turno debe terminar a las 19:00 como máximo.";
+          if (
+            agenda().some(
+              (x) =>
+                x !== c &&
+                x.slot === slot &&
+                (x.home === c.home || x.t === c.t),
+            )
+          )
+            issue =
+              "Ya hay una cita para esa vivienda o proveedor a las " +
+              time +
+              ".";
+          slots.push({ c, slot });
+          mins += 30;
+        }
+        if (!slots.length) issue = "Selecciona al menos una vivienda.";
+        form.querySelector("[role=alert]").textContent = issue;
+        form.querySelector("button").disabled = !!issue;
+        return issue ? [] : slots;
+      }
+      form.oninput = check;
+      check();
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const slots = check();
+        if (!slots.length) return;
+        for (const { c, slot } of slots)
+          Object.assign(c, { slot, confirmed: false });
+        save();
+        go("Agenda", "Por confirmar");
+      };
+    }
+    function create(buyer = false, h = "A1A") {
+      show(
+        buyer ? "Avisar a posventa" : "Nueva incidencia",
+        `<p>Las Encinas · Usa solo datos de prueba.</p><form>
+ <label>Nombre<input name="person" required maxlength="45" pattern=".*\\S.*" value="${buyer ? "Lucía Castro" : ""}"></label>
+ <div class="flex"><label>Edificio<select name="block">${options([..."ABC"], h[0])}</select></label><label>Planta<select name="floor">${options([..."12345"], h[1])}</select></label><label>Puerta<select name="door">${options([..."ABCD"], h[2])}</select></label></div>
+ <label>Oficio<select name="trade">${options(trades)}</select></label>
+ <label>¿Qué ocurre?<input name="issue" required pattern=".*\\S.*" maxlength="100" placeholder="Ej. Gotea el grifo de la cocina"></label>
+ <button class="primary">Registrar aviso</button></form>`,
+      );
+      modal.querySelector("form").onsubmit = (e) => {
+        e.preventDefault();
+        const f = e.target,
+          id = data[0].id + 1;
+        data.unshift({
+          id,
+          title: f.issue.value.trim(),
+          name: f.person.value.trim(),
+          home: f.block.value + f.floor.value + f.door.value,
+          t: f.trade.selectedIndex,
+          slot: "",
+        });
+        save();
+        show(
+          "Aviso registrado",
+          `<p>Referencia #${id} · Guardado en este navegador.</p><br>` +
+            btn("Ver incidencia", "detail(" + id + ")", "dark"),
+        );
+      };
+    }
+    render();
+  </script>
+</html>
