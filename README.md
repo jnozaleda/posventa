@@ -40,3 +40,10 @@ El histórico usa datos de ejemplo. El asistente, los resúmenes y la clasificac
 Usa solo datos e imágenes de prueba. Los cambios y las fotos se guardan en `localStorage` bajo la clave `obraDemo4`, según los límites del navegador. Cambiar de navegador, dirección o puerto puede mostrar otra copia de la demo. Los datos no se sincronizan con GitHub.
 
 Para borrar los cambios locales de la demo, entra en **Preferencias → Restablecer datos de ejemplo** y confirma. No introduzcas credenciales ni datos reales de compradores.
+
+## Producto y planificación
+
+- [Clara, el asistente de posventa por Telegram, correo y web](docs/clara.md)
+- [Análisis de mercado, UX y diseño](docs/analisis-mercado-ux.md)
+- [Tareas, dependencias y criterios de aceptación](docs/tareas.md) · [GitHub Issues](https://github.com/jnozaleda/posventa/issues)
+- [Prototipo móvil 2.0](https://jnozaleda.github.io/posventa/prototipo/)
