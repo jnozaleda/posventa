@@ -1,0 +1,30 @@
+# Configuración local y credenciales
+.env
+.env.*
+!.env.example
+.aws/
+.ssh/
+.netrc
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+credentials*.json
+client_secret*.json
+secrets/
+secrets.*
+token*.json
+
+# Archivos de trabajo y datos locales
+.DS_Store
+.idea/
+.vscode/
+*.log
+*.local
+node_modules/
+uploads/
+backups/
