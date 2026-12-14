@@ -195,9 +195,12 @@ nav {
   padding: 6px;
   gap: 5px;
   border-radius: 18px;
-  position: relative;
+  position: sticky;
+  top: 4px;
+  z-index: 3;
 }
 nav button {
+  position: relative;
   background: transparent;
   border: 0;
   padding: 16px 0;
@@ -722,4 +725,15 @@ dialog p {
     width: 100%;
     max-width: 100%;
   }
+}
+
+.notification {
+  position: absolute;
+  right: 9%;
+  top: 14%;
+  width: 11px;
+  height: 11px;
+  background: #d92032;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px white;
 }

@@ -13,7 +13,9 @@ const button = (text, action, cl = "") =>
 const names = ["Dashboard", "WhatsApp", "Telegram"];
 const sites = ["Todas", ...new Set(base.map((r) => r[1]))];
 const months = ["Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-let tab = 0,
+const unread = new Set();
+const navOrder = [1, 0, 2];
+let tab = 1,
   site = 0,
   wa = 0,
   slot = "",
@@ -27,6 +29,7 @@ const rows = () =>
     : base;
 const ref = 1082 + base.length;
 function go(i) {
+  unread.delete(i);
   tab = i;
   render();
   if (
@@ -41,11 +44,12 @@ function resetDemo() {
   slot = "";
   approved = false;
   imported = null;
-  go(0);
+  unread.clear();
+  go(1);
 }
 function guide() {
   $("dialog").innerHTML =
-    `<h2>Una visita en tres pasos</h2><p>1. En WhatsApp, comunica una humedad y elige una hora para Lucía.</p><p>2. Cambia de rol con la pestaña Telegram. Como responsable de obra o posventa, revisa la solicitud y confirma la cita.</p><p>3. Vuelve a la pestaña WhatsApp para ver la confirmación que recibe Lucía. En el dashboard, pulsa «Subir Excel» para analizar un archivo o probar el ejemplo.</p><p>Los cambios duran hasta recargar. La demo no envía mensajes ni reserva citas reales.</p>${button("Empezar en WhatsApp", "$('dialog').close();resetDemo();go(1)", "dark")}${button("Cerrar", "$('dialog').close()", "subtle")}`;
+    `<h2>Una visita en tres pasos</h2><p>1. En WhatsApp, comunica una humedad y elige una hora para Lucía.</p><p>2. Los puntos rojos señalan novedades en el dashboard y en Telegram. Cambia de rol con la pestaña Telegram. Como responsable de obra o posventa, revisa la solicitud y confirma la cita.</p><p>3. Vuelve a la pestaña WhatsApp para ver la confirmación que recibe Lucía. En el dashboard, pulsa «Subir Excel» para analizar un archivo o probar el ejemplo.</p><p>Los cambios duran hasta recargar. La demo no envía mensajes ni reserva citas reales.</p>${button("Empezar en WhatsApp", "$('dialog').close();resetDemo()", "dark")}${button("Cerrar", "$('dialog').close()", "subtle")}`;
   $("dialog").showModal();
 }
 function render() {
@@ -58,10 +62,10 @@ function render() {
       "imported=null;site=1;go(0)",
       "pin",
     );
-  $("nav").innerHTML = names
+  $("nav").innerHTML = navOrder
     .map(
-      (n, i) =>
-        `<button onclick="go(${i})" aria-pressed="${tab === i}">${icon(i)}${n}</button>`,
+      (i) =>
+        `<button onclick="go(${i})" aria-pressed="${tab === i}">${icon(i)}${names[i]}${unread.has(i) ? '<span class="notification" role="img" aria-label="Nueva solicitud"></span>' : ""}</button>`,
     )
     .join("");
   $("section").innerHTML = [dashboard, whatsapp, telegram][tab]();
@@ -130,7 +134,7 @@ function dashboard() {
   ];
   return `<div><div class="line top"><h2>Resumen ejecutivo</h2><div class="grow"></div>${button(icon(3) + "Subir Excel", "openExcel()", "upload")}<select aria-label="Promoción" onchange="site=this.selectedIndex;render()">${sites.map((s, i) => "<option " + (site === i ? "selected" : "") + ">" + s + "</option>").join("")}</select></div>
  <div class="note" style="margin-top:7px">${imported ? imported.label + " · " + source.length + " filas analizadas · Julio a diciembre" : "Julio – diciembre 2026 · Cartera de ejemplo"}${!imported && wa >= 2 && site < 2 ? " + 1 aviso de WhatsApp" : ""}</div>
- ${!imported && wa >= 2 && site < 2 ? `<div class="chips">${button("#" + ref + " · Humedad en B 3ºA · " + (approved ? "Cita confirmada" : slot ? "Revisar cita" : "Esperando horario") + " →", "go(2)", "on")}</div>` : ""}
+ ${wa >= 2 && (imported || site < 2) ? `<div class="chips">${button((imported ? "Demo WhatsApp · #" : "#") + ref + " · Humedad en B 3ºA · " + (approved ? "Cita confirmada" : slot ? "Revisar cita" : "Esperando horario") + " →", "go(2)", "on")}</div>` : ""}
  ${imported ? button("Volver a la cartera de ejemplo", "imported=null;site=0;render()", "subtle return") : ""}
  <div class="metrics">${metrics.map(([k, n, seq, c]) => `<div class="metric">${k}<b>${n}</b>${spark(seq, c)}</div>`).join("")}</div>
  <div class="cols"><div class="box"><h3>Incidencias por mes de alta</h3><div class="line legend"><i></i> Recibidas <i style="background:#218762"></i> Ya resueltas</div>
@@ -190,6 +194,9 @@ function buyerReply(text) {
   const selected = hours[second ? 1 : 0];
   if (slot === selected) return status;
   slot = selected;
+  site = 0;
+  unread.add(0);
+  unread.add(2);
   approved = false;
   mode = 0;
   return (
@@ -253,14 +260,16 @@ function telegram() {
         ref +
         " · Las Encinas, B 3ºA<br>Fontanería · Aguaclara<br>" +
         slot +
-        "<br><br>Mensaje para Lucía<br>«Confirmamos tu cita para revisar la humedad del baño el " +
+        "<br><br>Email para Lucía<br>«Confirmamos tu cita para revisar la humedad del baño el " +
         slot.toLowerCase() +
         ".»",
     );
     if (approved)
       chat +=
         msg("Aprobar cita y aviso", true) +
-        msg("Cita anotada y confirmación enviada a Lucía en esta simulación.");
+        msg(
+          "He añadido la cita a tu calendario y he enviado un email de confirmación a Lucía.",
+        );
     else
       actions +=
         button("Aprobar cita y aviso", "respond(true)") +
@@ -271,26 +280,37 @@ function telegram() {
         ? "Lucía tiene un aviso de humedad abierto. Estoy esperando su preferencia de horario."
         : "No hay citas pendientes de aprobación. ¿Qué quieres consultar?",
     );
-  if (mode === 1)
+  if (mode >= 1)
     chat +=
       msg("¿Qué promoción tiene más pendientes?", true) +
       msg(
         "Las Encinas, con " +
           rows().filter((r) => r[4] && r[1] === sites[1]).length +
-          " avisos abiertos. Puedes revisar el desglose por oficio en el panel.",
+          " avisos abiertos. ¿Quieres que te diga cuáles son las más importantes?",
       );
-  if (mode === 2)
+  if (mode === 2) {
+    const oldest = rows()
+      .filter((r) => r[4] && r[1] === sites[1])
+      .sort((a, b) => a[2] - b[2])
+      .slice(0, 3);
     chat +=
+      msg("Sí, dime cuáles.", true) +
       msg(
-        "Nota de voz simulada · Recuérdame revisar mañana los casos abiertos.",
-        true,
-      ) +
-      msg(
-        "Recordatorio simulado para mañana a las 09:00. No se ha modificado tu calendario real.",
+        "Por tiempo de espera, empezaría por estas tres incidencias de Las Encinas:<br><br>" +
+          oldest
+            .map(
+              ([id, , month, trade]) =>
+                "#" + id + " · " + trade + " · " + months[month],
+            )
+            .join("<br>") +
+          "<br><br>Conviene comprobar si alguna requiere atención urgente.",
       );
+  }
   actions +=
-    button("Consultar pendientes", "mode=1;render()") +
-    button("Simular nota de voz", "mode=2;render()") +
+    (mode === 1
+      ? button("Sí, dime cuáles", "mode=2;render()") +
+        button("Ahora no", "mode=0;render()")
+      : button("Consultar pendientes", "mode=1;render()")) +
     button("Ver panel →", "imported=null;site=0;go(0)");
   return stage(
     "Tu agente de posventa",
