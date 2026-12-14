@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Obra Clara · Demo interactiva</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="art.js"></script>
+    <script defer src="datos.js"></script>
+    <script defer src="demo.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap line">
+        <a class="brand line" href="./"
+          ><svg width="32" height="34" viewBox="0 0 32 32" fill="#fa5520">
+            <path
+              fill-rule="evenodd"
+              d="M1 30V10L15 2v28h-3V12l-5 3v15zM18 2l13 8v20h-6V15l-4-3v18h-3z"
+            /></svg
+          >Obra Clara</a
+        >
+        <div class="grow"></div>
+        <button class="subtle" onclick="guide()">Cómo funciona</button>
+        <button class="dark" onclick="go(1)">
+          Probar demo <span>→</span>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <article>
+          <small><i></i> DEMO INTERACTIVA</small>
+          <h1>Tu posventa,<br />con <em>Clara.</em></h1>
+          <p>
+            Detecta incidencias que se repiten, coordina visitas y responde a
+            tus compradores desde un mismo lugar.
+          </p>
+        </article>
+        <div id="sky"></div>
+      </div>
+      <div id="demo">
+        <nav aria-label="Experiencias"></nav>
+        <section></section>
+        <div class="line bottom">
+          <span>Datos ficticios · IA y canales simulados</span
+          ><button onclick="resetDemo()">↻ Reiniciar demo</button>
+        </div>
+      </div>
+    </main>
+    <dialog></dialog>
+  </body>
+</html>
