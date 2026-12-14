@@ -1,6 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const paths = [
-  "M4 20V10h3v10zM11 20V4h3v16zM18 20V7h3v13z",
+  "M2 3H22V18H2ZM12 18v4m-5 0h10",
   "M4 17a10 10 0 1 1 4 4l-6 1z M8 8q-1 6 8 9l2-3-3-1-1 1-4-4 1-1-2-3z",
   "M21 3 2 11l7 3 9-8-7 9 8 5z M11 15v4l3-2",
   "M5 2h10l5 5v15H5z M15 2v6h5 M9 11l6 7m0-7-6 7",
@@ -33,12 +33,18 @@ function go(i) {
   tab = i;
   render();
   if (
-    $("#demo").getBoundingClientRect().top > 40 ||
-    $("#demo").getBoundingClientRect().top < 0
+    matchMedia("(max-width: 800px)").matches ||
+    $("section").getBoundingClientRect().top < 0
   )
-    $("#demo").scrollIntoView();
+    $("section").scrollIntoView({ block: "start" });
+}
+function startDemo() {
+  if (preview) resetDemo();
+  else go(1);
+  $("#message").focus({ preventScroll: true });
 }
 function resetDemo() {
+  preview = false;
   historyWA = [msg(greeting)];
   site = wa = mode = ins = 0;
   slot = "";
@@ -53,19 +59,12 @@ function guide() {
   $("dialog").showModal();
 }
 function render() {
-  $("#sky").innerHTML =
-    art +
-    button(
-      "<i></i> Las Encinas · " +
-        rows().filter((r) => r[1] === sites[1] && r[4]).length +
-        " abiertas",
-      "imported=null;site=1;go(0)",
-      "pin",
-    );
+  $("section").className = tab === 0 ? "dashboard" : "scene";
+  const roles = ["Dirección", "Comprador", "Responsable de posventa"];
   $("nav").innerHTML = navOrder
     .map(
       (i) =>
-        `<button onclick="go(${i})" aria-pressed="${tab === i}">${icon(i)}${names[i]}${unread.has(i) ? '<span class="notification" role="img" aria-label="Nueva solicitud"></span>' : ""}</button>`,
+        `<button onclick="go(${i})" aria-label="${names[i]}" aria-pressed="${tab === i}">${icon(i)}<span class="caption"><small>0${navOrder.indexOf(i) + 1}</small><b>${names[i]}</b><span>${roles[i]}</span></span>${unread.has(i) ? '<span class="notification" role="img" aria-label="Nueva solicitud"></span>' : ""}</button>`,
     )
     .join("");
   $("section").innerHTML = [dashboard, whatsapp, telegram][tab]();
@@ -144,19 +143,33 @@ function dashboard() {
  <div class="box insight"><h3 class="line">${icon(4)} Pregunta a Clara</h3><p aria-live="polite">${answers[ins]}</p><div class="chips">${questions.map((q, i) => button(q, "ins=" + i + ";render()", i === ins ? "on" : "")).join("")}</div></div></div>
  <div class="chips">${button("Simular aviso por WhatsApp →", "go(1)", "dark")}</div></div>`;
 }
-function stage(title, desc, steps, content) {
-  return `<div class="stage"><div><div class="eyebrow">${icon(tab)} ${["", "COMPRADOR", "RESPONSABLE"][tab]} · ${names[tab].toUpperCase()}</div><h2>${title}</h2><p>${desc}</p><div class="steps">${steps.map(([label, done], i) => `<div class="step ${done ? "done" : ""}"><span>${done ? "✓" : i + 1}</span>${label}</div>`).join("")}</div></div>${content}</div>`;
-}
 const msg = (text, out = false) =>
   `<div class="msg ${out ? "out" : ""}">${text}</div>`;
 function phone(messages, choices) {
-  return `<div class="phone ${tab === 2 ? "tg" : ""}"><div class="contact line"><span class="avatar">C</span><div><b>Clara · ${tab === 1 ? "Las Encinas" : "Posventa"}</b><br>Simulación de ${names[tab]}</div></div><div class="chat" aria-live="polite">${messages}</div><div class="choices">${choices}</div></div>`;
+  const tg = tab === 2;
+  return `<div class="phone ${tg ? "tg" : ""}"><div class="system line" aria-hidden="true">17:24<span class="island"></span><svg width="51" height="14" viewBox="0 0 51 14" fill="currentColor"><path d="M0 12V9h2v3zm4 0V7h2v5zm4 0V5h2v7zm4 0V2h2v10zM16 5q7-7 14 0l-7 7zM33 3h15v9H33zM49 6h2v3h-2z"/></svg></div>
+ <div class="contact line"><span class="avatar">${$(".brand svg").outerHTML}</span><b>Clara · ${tg ? "Posventa" : "Las Encinas"}</b><span class="grow"></span>${icon(tab)}</div>
+ <div class="chat" aria-live="polite"><div class="day">Hoy</div>${messages}</div><div class="choices">${choices}</div></div>`;
 }
 const hours = ["Martes 15 · 10:00", "Miércoles 16 · 16:00"];
 const offer =
   "¿Te viene bien el martes 15 a las 10:00 o el miércoles 16 a las 16:00?";
 const greeting = "Hola, Lucía. ¿Qué ocurre en tu vivienda del edificio B, 3ºA?";
-let historyWA = [msg(greeting)];
+const photo =
+  '<img src="humedad.webp" alt="Mancha de humedad en el techo del baño">';
+let preview = true,
+  historyWA = [
+    msg(photo + "Hola, ha salido una humedad en el baño.", true),
+    msg("Hola, Lucía. ¿Cae agua ahora mismo?"),
+    msg("No, solo se ve la mancha.", true),
+    msg(
+      "He registrado el aviso #" +
+        ref +
+        ". ¿Te viene bien el martes a las 10:00?",
+    ),
+  ];
+wa = 2;
+
 function buyerReply(text) {
   const t = text
     .toLowerCase()
@@ -211,7 +224,17 @@ function sendWA(event) {
   if (!text) return;
   const safe = document.createElement("span");
   safe.textContent = text;
-  historyWA.push(msg(safe.innerHTML, true), msg(buyerReply(text)));
+  const answer =
+    preview &&
+    /^(sí|si|vale|ok|perfecto)(?:[,.! ]|$)/i.test(text) &&
+    !/miércoles|miercoles/i.test(text)
+      ? "martes"
+      : text;
+  preview = false;
+  historyWA.push(
+    msg((wa === 0 ? photo : "") + safe.innerHTML, true),
+    msg(buyerReply(answer)),
+  );
   render();
 }
 function respond(accept) {
@@ -230,23 +253,15 @@ function respond(accept) {
   render();
 }
 function whatsapp() {
-  const suggestion = [
-    "Tengo una humedad en el baño",
-    "Solo se ve la mancha",
-    "El martes a las 10",
-  ][wa];
+  const suggestion = preview
+    ? "Sí, perfecto"
+    : [
+        "Tengo una humedad en el baño",
+        "Solo se ve la mancha",
+        "El martes a las 10",
+      ][wa];
   const input = `<form class="compose" onsubmit="sendWA(event)"><input id="message" aria-label="Mensaje de Lucía" autocomplete="off" maxlength="240" placeholder="Escribe un mensaje" value="${slot ? "" : suggestion}"><button aria-label="Enviar mensaje" title="Enviar mensaje">${icon(2)}</button></form>`;
-  return stage(
-    "Todo por WhatsApp",
-    "Escribe como Lucía o envía los mensajes de ejemplo. La confirmación llegará a este mismo chat.",
-    [
-      ["Vivienda identificada", true],
-      ["Aviso registrado", wa >= 2],
-      ["Horario solicitado", slot],
-      ["Visita confirmada", approved],
-    ],
-    phone(historyWA.join(""), input),
-  );
+  return phone(historyWA.join(""), input);
 }
 function telegram() {
   const n = rows().filter((r) => r[4]).length;
@@ -312,15 +327,6 @@ function telegram() {
         button("Ahora no", "mode=0;render()")
       : button("Consultar pendientes", "mode=1;render()")) +
     button("Ver panel →", "imported=null;site=0;go(0)");
-  return stage(
-    "Tu agente de posventa",
-    "Como responsable de obra o posventa, consulta incidencias y aprueba las propuestas de Clara.",
-    [
-      ["Solicitud recibida", slot],
-      ["Aprobación del responsable", approved],
-      ["Respuesta en WhatsApp", approved],
-    ],
-    phone(chat, actions),
-  );
+  return phone(chat, actions);
 }
 render();

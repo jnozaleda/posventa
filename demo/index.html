@@ -3,52 +3,74 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Obra Clara · Demo interactiva</title>
-    <link rel="stylesheet" href="style.css" />
-    <script defer src="art.js"></script>
+    <title>Obra Clara · Posventa inmobiliaria</title>
+    <link
+      rel="preload"
+      href="vendor/inter.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css?v=4" />
     <script defer src="datos.js"></script>
     <script defer src="vendor/read-excel-file.min.js"></script>
     <script defer src="excel.js"></script>
-    <script defer src="demo.js"></script>
+    <script defer src="demo.js?v=4"></script>
   </head>
   <body>
-    <header>
-      <div class="wrap line">
-        <a class="brand line" href="./"
-          ><svg width="32" height="34" viewBox="0 0 32 32" fill="#fa5520">
-            <path
-              fill-rule="evenodd"
-              d="M1 30V10L15 2v28h-3V12l-5 3v15zM18 2l13 8v20h-6V15l-4-3v18h-3z"
-            /></svg
-          >Obra Clara</a
+    <header class="line">
+      <a class="brand line" href="./"
+        ><svg viewBox="0 0 42 32" aria-hidden="true" fill="currentColor">
+          <path
+            d="M1 22L12 17V31H1ZM9 15L26 8V31H15V16ZM22 6L41 0V31H29V7Z"
+          /></svg
+        >Obra Clara</a
+      >
+      <div class="grow"></div>
+      <button class="subtle line" onclick="guide()">
+        Cómo funciona
+        <svg
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
         >
-        <div class="grow"></div>
-        <button class="subtle" onclick="guide()">Cómo funciona</button>
-        <button class="dark" onclick="go(1)">
-          Probar demo <span>→</span>
-        </button>
-      </div>
+          <path d="M3 17 17 3M5 3h12v12" />
+        </svg>
+      </button>
     </header>
-    <main class="wrap">
-      <div class="intro">
+    <main id="demo">
+      <div class="hero">
         <article>
-          <small><i></i> DEMO INTERACTIVA</small>
-          <h1>Tu posventa,<br />con <em>Clara.</em></h1>
+          <small>Posventa inmobiliaria</small>
+          <h1>
+            Menos llamadas.<br />Menos Excel.<br />Más incidencias<br />resueltas<span
+              >.</span
+            >
+          </h1>
           <p>
-            Detecta incidencias que se repiten, coordina visitas y responde a
-            tus compradores desde un mismo lugar.
+            Clara coordina las visitas y mantiene informados a los compradores y
+            al equipo de posventa.
           </p>
+          <button class="cta line" onclick="startDemo()">
+            Probar la demo
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M10 1v18M3 11l7 7 7-7" />
+            </svg>
+          </button>
         </article>
-        <div id="sky"></div>
+        <section aria-label="Demostración interactiva"></section>
       </div>
-      <div id="demo">
-        <nav aria-label="Experiencias"></nav>
-        <section></section>
-        <div class="line bottom">
-          <span>IA y canales simulados</span
-          ><button onclick="resetDemo()">↻ Reiniciar demo</button>
-        </div>
-      </div>
+      <nav aria-label="Experiencias"></nav>
+      <footer class="line">
+        <span>Demo · IA, mensajes y calendario simulados</span
+        ><button class="subtle" onclick="resetDemo()">Reiniciar demo</button>
+      </footer>
     </main>
     <dialog></dialog>
   </body>
