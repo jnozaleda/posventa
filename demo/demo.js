@@ -37,6 +37,7 @@ function go(i) {
     $("#demo").scrollIntoView();
 }
 function resetDemo() {
+  historyWA = [msg(greeting)];
   site = wa = mode = ins = 0;
   slot = "";
   approved = imported = loading = false;
@@ -44,7 +45,7 @@ function resetDemo() {
 }
 function guide() {
   $("dialog").innerHTML =
-    `<h2>Una visita en tres pasos</h2><p>1. En WhatsApp, comunica una humedad y elige una hora para Lucía.</p><p>2. En Telegram, revisa la propuesta de Clara y aprueba la visita.</p><p>3. Consulta el aviso en el dashboard. También puedes explorar la cartera inicial en Excel.</p><p>Los cambios duran hasta recargar. La demo no envía mensajes ni reserva citas reales.</p>${button("Empezar en WhatsApp", "$('dialog').close();resetDemo();go(1)", "dark")}${button("Cerrar", "$('dialog').close()", "subtle")}`;
+    `<h2>Una visita en tres pasos</h2><p>1. En WhatsApp, comunica una humedad y elige una hora para Lucía.</p><p>2. Cambia de rol con la pestaña Telegram. Como responsable de obra o posventa, revisa la solicitud y confirma la cita.</p><p>3. Vuelve a la pestaña WhatsApp para ver la confirmación que recibe Lucía. También puedes explorar la cartera inicial en Excel.</p><p>Los cambios duran hasta recargar. La demo no envía mensajes ni reserva citas reales.</p>${button("Empezar en WhatsApp", "$('dialog').close();resetDemo();go(1)", "dark")}${button("Cerrar", "$('dialog').close()", "subtle")}`;
   $("dialog").showModal();
 }
 function render() {
@@ -125,7 +126,7 @@ function dashboard() {
   ];
   return `<div><div class="line top"><h2>Resumen ejecutivo</h2><div class="grow"></div><select aria-label="Promoción" onchange="site=this.selectedIndex;render()">${sites.map((s, i) => "<option " + (site === i ? "selected" : "") + ">" + s + "</option>").join("")}</select></div>
  <div class="note" style="margin-top:7px">Julio – diciembre 2026 · ${imported ? "Excel de ejemplo" : "Cartera de ejemplo"}${wa >= 2 && site < 2 ? " + 1 aviso de WhatsApp" : ""}</div>
- ${wa >= 2 && site < 2 ? `<div class="chips">${button("#" + ref + " · Humedad en B 3ºA · " + (approved ? "Cita confirmada" : slot ? "Revisar cita" : "Elegir hora") + " →", "go(" + (slot ? 2 : 1) + ")", "on")}</div>` : ""}
+ ${wa >= 2 && site < 2 ? `<div class="chips">${button("#" + ref + " · Humedad en B 3ºA · " + (approved ? "Cita confirmada" : slot ? "Revisar cita" : "Esperando horario") + " →", "go(2)", "on")}</div>` : ""}
  <div class="metrics">${metrics.map(([k, n, seq, c]) => `<div class="metric">${k}<b>${n}</b>${spark(seq, c)}</div>`).join("")}</div>
  <div class="cols"><div class="box"><h3>Incidencias por mes de alta</h3><div class="line legend"><i></i> Recibidas <i style="background:#218762"></i> Ya resueltas</div>
  <svg class="chart" viewBox="0 0 480 185" role="img" aria-label="Recibidas y resueltas por mes. ${months.map((m, i) => m + " " + total[i] + " y " + solved[i]).join(", ")}">
@@ -142,54 +143,97 @@ const msg = (text, out = false) =>
 function phone(messages, choices) {
   return `<div class="phone ${tab === 2 ? "tg" : ""}"><div class="contact line"><span class="avatar">C</span><div><b>Clara · ${tab === 1 ? "Las Encinas" : "Posventa"}</b><br>Simulación de ${names[tab]}</div></div><div class="chat" aria-live="polite">${messages}</div><div class="choices">${choices}</div></div>`;
 }
-function whatsapp() {
-  let chat = msg(
-    "Hola, Lucía. ¿Qué ocurre en tu vivienda del edificio B, 3ºA?",
+const hours = ["Martes 15 · 10:00", "Miércoles 16 · 16:00"];
+const offer =
+  "¿Te viene bien el martes 15 a las 10:00 o el miércoles 16 a las 16:00?";
+const greeting = "Hola, Lucía. ¿Qué ocurre en tu vivienda del edificio B, 3ºA?";
+let historyWA = [msg(greeting)];
+function buyerReply(text) {
+  const t = text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (!wa) {
+    if (!/humedad|mancha|gotera/.test(t))
+      return "En esta demo puedes avisar de una humedad en el techo del baño.";
+    wa = 1;
+    return "¿Cae agua ahora mismo o solo se ve la mancha?";
+  }
+  if (wa === 1) {
+    if (!/^(no\b|solo\b|es una mancha)|no (cae|gotea)/.test(t))
+      return "Si hay una fuga activa, contacta con el servicio de urgencias de la promoción. Esta demo solo simula una mancha sin goteo.";
+    wa = 2;
+    site = 0;
+    return "He registrado el aviso #" + ref + ". " + offer;
+  }
+  const status = slot
+    ? (approved ? "Cita confirmada para el " : "Has solicitado el ") +
+      slot.toLowerCase() +
+      (approved
+        ? ". El aviso sigue abierto."
+        : ". Te avisaré por aquí cuando se confirme.")
+    : "Todavía no hay cita. " + offer;
+  if (/gracias|perfecto|^ok\b/.test(t)) return "¡De nada, Lucía! " + status;
+  if (
+    /cambiar|otro horario|otra hora|no puedo|no me (va|viene)/.test(t) &&
+    !t.includes("prefiero")
+  )
+    return "Escríbeme la nueva opción que prefieres. " + offer;
+  const first = /\b(martes|10|diez|primera|1)\b/.test(t);
+  const second = /\b(miercoles|16|segunda|2)\b/.test(t);
+  if (first === second || /\bno\b/.test(t)) return status;
+  const selected = hours[second ? 1 : 0];
+  if (slot === selected) return status;
+  slot = selected;
+  approved = false;
+  mode = 0;
+  return (
+    "Anoto tu preferencia para el " +
+    slot.toLowerCase() +
+    ". El equipo de posventa revisará la solicitud y te confirmaré la cita por aquí."
   );
-  if (wa)
-    chat +=
-      msg("Ha salido una mancha de humedad en el techo del baño.", true) +
-      msg("¿Cae agua ahora mismo o solo se ve la mancha?");
-  if (wa >= 2)
-    chat +=
-      msg("Solo se ve la mancha, pero está creciendo.", true) +
-      msg(
-        "He registrado el aviso #" +
-          ref +
-          ". ¿Cuándo te viene bien que pase Aguaclara?",
-      );
-  if (slot)
-    chat +=
-      msg(slot, true) +
-      msg(
-        approved
-          ? "Cita confirmada para el " +
-              slot.toLowerCase() +
-              ". El aviso seguirá abierto hasta que se solucione."
-          : "Horario solicitado. El equipo de posventa revisará tu cita.",
-      );
-  let actions = !wa
-    ? button("Enviar aviso de humedad →", "wa=1;render()")
-    : wa === 1
-      ? button("Solo hay una mancha", "wa=2;site=0;render()")
-      : !slot
-        ? ["Martes 15 · 10:00", "Miércoles 16 · 16:00"]
-            .map((t) => button(t, `slot='${t}';render()`))
-            .join("")
-        : approved
-          ? button("Ver resultado en el panel →", "site=0;go(0)")
-          : button("Revisar en Telegram →", "mode=0;go(2)") +
-            button("Cambiar horario", "slot='';render()");
+}
+function sendWA(event) {
+  event.preventDefault();
+  const text = $("#message").value.trim();
+  if (!text) return;
+  const safe = document.createElement("span");
+  safe.textContent = text;
+  historyWA.push(msg(safe.innerHTML, true), msg(buyerReply(text)));
+  render();
+}
+function respond(accept) {
+  approved = accept;
+  mode = 0;
+  historyWA.push(
+    msg(
+      accept
+        ? "Lucía, confirmamos tu cita con Aguaclara para el " +
+            slot.toLowerCase() +
+            ". El aviso seguirá abierto hasta que se solucione."
+        : "Necesitamos otra preferencia de horario. " + offer,
+    ),
+  );
+  if (!accept) slot = "";
+  render();
+}
+function whatsapp() {
+  const suggestion = [
+    "Tengo una humedad en el baño",
+    "Solo se ve la mancha",
+    "El martes a las 10",
+  ][wa];
+  const input = `<form class="compose" onsubmit="sendWA(event)"><input id="message" aria-label="Mensaje de Lucía" autocomplete="off" maxlength="240" placeholder="Escribe un mensaje" value="${slot ? "" : suggestion}"><button aria-label="Enviar mensaje" title="Enviar mensaje">${icon(2)}</button></form>`;
   return stage(
-    "Un aviso desde el móvil",
-    "Ponte en el lugar de Lucía. Comunica una humedad y elige una hora para la visita.",
+    "Todo por WhatsApp",
+    "Escribe como Lucía o envía los mensajes de ejemplo. La confirmación llegará a este mismo chat.",
     [
       ["Vivienda identificada", true],
-      ["Aviso registrado en el panel", wa >= 2],
+      ["Aviso registrado", wa >= 2],
       ["Horario solicitado", slot],
       ["Visita confirmada", approved],
     ],
-    phone(chat, actions),
+    phone(historyWA.join(""), input),
   );
 }
 function telegram() {
@@ -214,11 +258,13 @@ function telegram() {
         msg("Cita anotada y confirmación enviada a Lucía en esta simulación.");
     else
       actions +=
-        button("Aprobar cita y aviso", "approved=true;mode=0;render()") +
-        button("Pedir otro horario", "slot='';go(1)");
+        button("Aprobar cita y aviso", "respond(true)") +
+        button("Pedir otro horario", "respond(false)");
   } else
     chat += msg(
-      "Para aprobar una cita, elige primero un horario desde la vista del comprador.",
+      wa >= 2
+        ? "Lucía tiene un aviso de humedad abierto. Estoy esperando su preferencia de horario."
+        : "No hay citas pendientes de aprobación. ¿Qué quieres consultar?",
     );
   if (mode === 1)
     chat +=
@@ -238,13 +284,12 @@ function telegram() {
         "Recordatorio simulado para mañana a las 09:00. No se ha modificado tu calendario real.",
       );
   actions +=
-    button(approved ? "Ver respuesta en WhatsApp" : "Ir a WhatsApp", "go(1)") +
     button("Consultar pendientes", "mode=1;render()") +
     button("Simular nota de voz", "mode=2;render()") +
     button("Ver panel →", "site=0;go(0)");
   return stage(
-    "Decide desde Telegram",
-    "Consulta los casos pendientes o revisa el horario y el mensaje antes de confirmar la visita de Lucía.",
+    "Tu agente de posventa",
+    "Como responsable de obra o posventa, consulta incidencias y aprueba las propuestas de Clara.",
     [
       ["Solicitud recibida", slot],
       ["Aprobación del responsable", approved],
