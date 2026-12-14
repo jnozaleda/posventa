@@ -190,7 +190,7 @@ article p {
 }
 nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   background: #ebeae3;
   padding: 6px;
   gap: 5px;
@@ -680,4 +680,46 @@ dialog p {
 }
 .msg {
   overflow-wrap: anywhere;
+}
+.upload {
+  background: #166448;
+  color: #fff;
+  border: 0;
+  padding: 10px 14px;
+}
+.file {
+  padding: 18px 10px;
+  gap: 12px;
+}
+.file .upload svg {
+  width: 20px;
+  height: 20px;
+}
+.return {
+  padding: 9px 0 0;
+  color: #166448;
+  font-size: 13px;
+}
+.insight {
+  overflow-wrap: anywhere;
+}
+.top select {
+  max-width: 40%;
+}
+[role="status"] {
+  color: #a63612;
+}
+@media (max-width: 700px) {
+  .top h2 {
+    flex: 1;
+  }
+  .upload {
+    font-size: 13px;
+    padding: 10px;
+    gap: 6px;
+  }
+  .top select {
+    width: 100%;
+    max-width: 100%;
+  }
 }
