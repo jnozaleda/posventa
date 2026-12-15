@@ -1028,12 +1028,7 @@ i {
   width: 100%;
   height: auto;
 }
-.plan .floor {
-  fill: white;
-  stroke: #26251f;
-  stroke-width: 9;
-}
-.plan .room rect {
+.plan .room path {
   fill: white;
   stroke: #26251f;
   stroke-width: 5;
@@ -1045,20 +1040,20 @@ i {
 .plan.mini .room {
   cursor: inherit;
 }
-.plan .room:hover rect {
+.plan .room:hover path {
   fill: #f5f4ee;
 }
 .plan.mini .room:hover rect {
   fill: white;
 }
-.plan .room.with rect,
+.plan .room.with path,
 .plan.mini .room.with:hover rect {
   fill: #ffe9dc;
 }
-.plan .room.sel rect {
+.plan .room.sel path {
   fill: #ffd2b8;
 }
-.plan .room:focus-visible rect {
+.plan .room:focus-visible path {
   stroke: #347ac5;
   stroke-width: 8;
 }
@@ -1093,15 +1088,6 @@ i {
 }
 .plan.mini .mark text {
   font-size: 34px;
-}
-.plan .valve circle {
-  fill: #1769aa;
-}
-.plan .valve path {
-  stroke: white;
-  stroke-width: 5;
-  fill: none;
-  stroke-linecap: round;
 }
 .evidence .plan {
   background: #f5f4ee;

@@ -369,18 +369,18 @@ const sample =
   "Hay una humedad en el techo del baño principal, la persiana del dormitorio principal no baja y la encimera de la cocina tiene una raya.";
 const kinds = {
   humedad: { title: "Humedad en el techo", noun: "la humedad", trade: "Fontanería", test: /humedad|mancha|gotera|gotea|agua|fuga/, rooms: ["banop", "bano2"] },
-  persiana: { title: "Persiana que no baja", noun: "la persiana", trade: "Carpintería", test: /persiana/, rooms: ["salon", "dormp", "dorm2"] },
+  persiana: { title: "Persiana que no baja", noun: "la persiana", trade: "Carpintería", test: /persiana/, rooms: ["salon", "dormp", "dorm2", "dorm3"] },
   encimera: { title: "Raya en la encimera", noun: "la encimera", trade: "Marmolería", test: /encimera/, rooms: ["cocina"] },
 };
 const roomTests = [
-  ["banop", /bano (principal|grande|de matrimonio|del dormitorio)/],
+  ["banop", /bano (1|uno|principal|grande|de matrimonio|del dormitorio)\b|primer bano/],
   ["bano2", /bano (2|dos|pequeno|segundo)|segundo bano|aseo/],
-  ["dormp", /(dormitorio|habitacion|cuarto) (principal|grande|de matrimonio)/],
+  ["dormp", /(dormitorio|habitacion|cuarto) (1|uno|principal|grande|de matrimonio)\b|primer dormitorio|primera habitacion/],
   ["dorm2", /(dormitorio|habitacion) (2|dos|pequen[oa])|segund[oa] (dormitorio|habitacion)/],
   ["dorm3", /(dormitorio|habitacion) (3|tres)|tercer[oa]? (dormitorio|habitacion)/],
   ["salon", /salon|comedor/],
   ["cocina", /cocina/],
-  ["lavadero", /lavadero/],
+  ["pasillo", /pasillo/],
   ["terraza", /terraza/],
   ["recibidor", /recibidor|entrada/],
 ];
@@ -434,7 +434,8 @@ function buyerReply(text) {
     return askNext();
   }
   if (missingRoom()) {
-    const found = findRoom(t) || (/pequen/.test(t) ? "bano2" : /principal|grande/.test(t) ? (missingRoom().kind === "humedad" ? "banop" : "dormp") : "");
+    const prefix = missingRoom().kind === "humedad" ? "bano" : "dormitorio";
+    const found = findRoom(t) || findRoom(prefix + " " + t.replace(/^(el |la |en el |en la )/, ""));
     if (found) missingRoom().room = found;
     return askNext();
   }
@@ -450,7 +451,7 @@ function buyerReply(text) {
     urgent = true;
     slot = "Hoy · 19:00";
     addEvent("Hoy", "Clara", "Detecta goteo activo, avisa a María y explica cómo cortar el agua");
-    return `${planImage({ valve: true, marks: [{ room: items[0].room, text: "!", hot: true }] })}<b>Cierra la llave de paso general.</b> Está en el lavadero, marcada en azul. Si es de rueda, gírala a la derecha; si es de palanca, crúzala.<br><br>No toques enchufes ni luces que estén mojados. Si hay peligro, sal y llama al 112.<br><br>Ya he avisado a María, la responsable.`;
+    return `${planImage({ marks: [{ room: items[0].room, text: "!", hot: true }] })}<b>Si sabes dónde está la llave de paso general y puedes hacerlo sin riesgo, ciérrala.</b> Si no la encuentras, dímelo.<br><br>No toques enchufes ni luces que estén mojados. Si hay peligro, sal y llama al 112.<br><br>Ya he avisado a María, la responsable.`;
   }
   if (urgent && !valve) {
     valve = /\bno\b/.test(t) ? 2 : 1;
@@ -492,10 +493,8 @@ function buyerReply(text) {
   return `Anotado, ${when()}.${step("María, de posventa", "aprueba la visita y te lo confirmo hoy. Si hay retraso, te aviso yo")}`;
 }
 function buyerReview(t) {
-  const again =
-    /\bno\b|sigue|todavia|\baun\b|\bmal\b|igual|peor|otra vez|vuelto|humedad|mancha|gotea/.test(
-      t.replace(/\b(ya no|no queda|sin) (hay |se ve |sale |ni )?(rastro|goteras?|gotea|mancha|humedad|la mancha|nada)\b/g, "bien"),
-    );
+  const confirmed = /^(?:si,? )?(?:ya )?(?:(?:esta|ha quedado|se ha) )?(?:arreglad[ao]|solucionad[ao]|resuelt[ao]|reparad[ao]|bien del todo|no (?:hay humedad|gotea|cae agua))(?:,? gracias)?[.!]*$/.test(t.trim());
+  const again = !confirmed && /\b(reabrir|reabre|sigue|persiste|vuelve|peor|otra vez|ha vuelto|no (?:esta|ha quedado|se ha)|el problema continua)\b/.test(t);
   if (again) {
     const last = hours.find((h) => h.label === slot)?.date ?? today;
     hours = visitOptions(last, 2);
@@ -513,8 +512,8 @@ function buyerReview(t) {
   }
   if (job === 4)
     return "El aviso #" + ref + " está resuelto. Si vuelve a salir la humedad, escríbeme y lo reabro.";
-  if (!/\b(si|vale|ok|perfecto|bien|genial|gracias|arreglad[ao]|solucionad[ao]|estupendo)\b/.test(t))
-    return "¿Ha quedado arreglado? Si el problema sigue, dímelo y reabro el aviso.";
+  if (!confirmed)
+    return "Cuando puedas comprobarlo, dime «Sí, está arreglado» o «No, el problema sigue». Hasta entonces queda pendiente de tu visto bueno.";
   job = 4;
   unread.add(0);
   unread.add(2);
@@ -552,7 +551,7 @@ function respond(accept) {
     addEvent("Hoy", "María", `Aprueba la visita para ${when()}`);
     historyWorker.push(
       msg(
-        `${photo}<b>${urgent ? "Urgente. " : ""}Trabajo #${ref}${reopened ? " (reabierto)" : ""}</b><br>Humedad en el techo, ${urgent ? "cae agua" : "sin goteo"}<br>Las Encinas, B 3ºA<br>${slot}<br><br>${floorPlan({ mini: true, marks: [{ room: damp.room, text: "1", hot: urgent }], title: "Estancia del aviso en el plano" })}<b>${rooms[damp.room].name}.</b> Llave de paso en el lavadero.<br><br>¿Puedes ir a esa hora?`,
+        `${photo}<b>${urgent ? "Urgente. " : ""}Trabajo #${ref}${reopened ? " (reabierto)" : ""}</b><br>Humedad en el techo, ${urgent ? "cae agua" : "sin goteo"}<br>Las Encinas, B 3ºA<br>${slot}<br><br>${floorPlan({ mini: true, marks: [{ room: damp.room, text: "1", hot: urgent }], title: "Estancia del aviso en el plano" })}<b>${rooms[damp.room].name}.</b> Ubicación de la llave de paso sin confirmar.<br><br>¿Puedes ir a esa hora?`,
       ),
     );
   } else {
@@ -568,6 +567,7 @@ function workerReply(accept) {
   if (accept) {
     job = 2;
     addEvent("Hoy", "Javier, de Aguaclara", "Acepta la visita");
+    addEvent("Hoy", "Clara", "Cita añadida al calendario y confirmada por email y WhatsApp");
     historyWorker.push(
       msg("Sí, allí estaré", true),
       msg("Perfecto. Avísame cuando salgas y, al terminar, mándame una foto de la reparación."),
@@ -679,7 +679,7 @@ function telegram() {
       chat +=
         msg(urgent ? "Enviar fontanero hoy" : "Aprobar visita", true) +
         msg("Hecho. Le he pasado el trabajo a Aguaclara y espero su respuesta.") +
-        (job >= 2 ? msg("Aguaclara acepta. He añadido la cita a tu calendario y se la he confirmado a Lucía por WhatsApp.") : "") +
+        (job >= 2 ? msg("Aguaclara acepta. He añadido la cita a tu calendario y he enviado la confirmación a Lucía por email y WhatsApp.") : "") +
         (job >= 3 ? msg(fixed + "Aguaclara ha terminado. Le he pedido el visto bueno a Lucía.") : "") +
         (job === 4 ? msg("Lucía confirma que está arreglado. El aviso #" + ref + " queda resuelto.") : "");
     else
