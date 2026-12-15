@@ -1182,7 +1182,8 @@ i {
   height: 18px;
 }
 .desk-head {
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
 }
 .channel-note {
   margin: 12px 0;
