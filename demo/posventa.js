@@ -1,6 +1,7 @@
 // Pantalla web del equipo de posventa: decisiones, plano, historial y Telegram.
-let telegramActive = false,
-  approvedInChat = false,
+const deskSources = { web: "el panel web", app: "la app móvil", telegram: "Telegram" };
+let deskChannel = "web",
+  approvalSource = "",
   view = "decisions",
   group = 0, // 1 aprobado
   chase = 0, // 1 cambio de gremio, 2 esperar
@@ -88,22 +89,32 @@ function historyView() {
 }
 function desk() {
   const n = pendingDecisions();
-  const tabs = [["decisions", "Decisiones" + (n ? ` (${n})` : "")], ["plan", "Plano"], ["history", "Historial"]];
+  const tabs = [["decisions", "Decisiones" + (n ? ` (${n})` : ""), 6], ["plan", "Plano", 9], ["history", "Historial", 10]];
+  const options = [
+    ["web", "Panel web", 0, "María revisa las incidencias, consulta los planos y coordina las visitas desde la oficina."],
+    ["app", "App móvil", 8, "En obra, María lleva el mismo panel en el móvil. Usa la barra inferior para ver el plano o el historial."],
+    ["telegram", "Telegram", 2, "María consulta pendientes y aprueba visitas por chat. Los cambios se reflejan en el panel y en la app."],
+  ];
   const next = nextButton();
-  const panel = `<div class="tabs">${tabs.map(([k, t]) => `<button aria-pressed="${view === k}" onclick="view='${k}';render()">${t}</button>`).join("")}</div>`;
+  const app = deskChannel === "app";
+  const navigation = `<div class="${app ? "app-tabs" : "tabs"}">${tabs.map(([k, t, i]) =>
+    `<button aria-pressed="${view === k}" onclick="view='${k}';render()">${app ? icon(i) : ""}${t}</button>`).join("")}</div>`;
+  const content = deskChannel === "telegram" ? telegram() : { decisions: decisionsView, plan: planView, history: historyView }[view]();
+  const screen = app ? `<div class="phone app-phone">${phoneStatus}
+    <div class="contact line"><span class="avatar">${$(".brand svg").outerHTML}</span><b>Obra Clara · Las Encinas</b></div>
+    <div class="app-content" data-view="${view}" tabindex="0">${content}</div>
+    ${navigation}
+  </div>` : content;
   return `<div>
     <div class="line top desk-head">
       <h2>Posventa · Las Encinas</h2>
       <div class="channels" role="group" aria-label="Canal de posventa">
-        <button aria-pressed="${!telegramActive}" onclick="telegramActive=false;render()">${icon(0)} Panel web</button>
-        <button aria-pressed="${telegramActive}" onclick="telegramActive=true;render()">${icon(2)} Telegram</button>
+        ${options.map(([id, label, i]) => `<button aria-pressed="${deskChannel === id}" onclick="deskChannel='${id}';render()">${icon(i)} ${label}</button>`).join("")}
       </div>
     </div>
-    <p class="channel-note">${telegramActive
-      ? "Desde el móvil, María consulta pendientes y aprueba visitas con Clara. Los cambios se guardan en el panel web."
-      : "María gestiona las incidencias aquí. Cuando está en obra, también puede aprobar visitas desde Telegram."}</p>
-    ${telegramActive ? "" : panel}
+    <p class="channel-note">${options.find(([id]) => id === deskChannel)[3]}</p>
+    ${deskChannel === "web" ? navigation : ""}
     ${next ? `<div class="nextline">${next}</div>` : ""}
-    ${telegramActive ? `<div class="scene inner">${telegram()}</div>` : { decisions: decisionsView, plan: planView, history: historyView }[view]()}
+    ${deskChannel === "web" ? content : `<div class="scene inner">${screen}</div>`}
   </div>`;
 }

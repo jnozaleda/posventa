@@ -8,13 +8,16 @@ const paths = [
   "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-8 8l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 8-8z",
   "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
   "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
+  "M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM10 19h4",
+  "M3 3h18v18H3zM3 12h12M12 3v9M15 12v9",
+  "M3 12a9 9 0 1 0 9-9 9 9 0 0 0-8 5M3 3v5h5m4-1v5l4 2",
 ];
 const icon = (i) =>
   `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
 const button = (text, action, cl = "") =>
   `<button class="${cl}" onclick="${action}">${text}</button>`;
 const names = ["Dirección", "Compradora", "Posventa", "Fontanero"];
-const channels = ["Indicadores", "WhatsApp", "Panel y Telegram", "WhatsApp"];
+const channels = ["Indicadores", "WhatsApp", "Web, app y chat", "WhatsApp"];
 const tabIcons = [0, 1, 6, 5];
 const sites = ["Todas", ...new Set(base.map((r) => r[1]))];
 // Las fechas se calculan a partir del día en que se abre la demo.
@@ -126,7 +129,8 @@ function resetDemo() {
   site = wa = mode = ins = job = valve = budget = group = chase = warranty = 0;
   slot = home = room = "";
   approved = urgent = onWay = blindDone = talked = reopened = inspection = false;
-  telegramActive = approvedInChat = false;
+  deskChannel = "web";
+  approvalSource = "";
   view = "decisions";
   imported = null;
   unread.clear();
@@ -134,10 +138,12 @@ function resetDemo() {
 }
 function guide() {
   $("dialog").innerHTML =
-    `<h2>Un aviso, de principio a fin</h2><p>1. <b>Compradora.</b> Lucía cuenta varios problemas a la vez, por texto o audio. Si cae agua, Clara le ayuda a cortarla.</p><p>2. <b>Posventa.</b> María gestiona avisos, planos e historial en el panel web. Desde Telegram también puede consultar pendientes y aprobar la misma visita.</p><p>3. <b>Fontanero.</b> Acepta, avisa de que sale y envía la foto de la reparación.</p><p>4. <b>Compradora.</b> Lucía da el visto bueno o reabre el aviso.</p><p>5. <b>Dirección.</b> Ve las cifras y lo que se sale de lo normal.</p><p>El botón naranja te lleva al paso siguiente. La demo no envía mensajes ni reserva citas reales, y los cambios duran hasta recargar.</p>${button("Empezar", "$('dialog').close();resetDemo()", "dark")}${button("Cerrar", "$('dialog').close()", "subtle")}`;
+    `<h2>Un aviso, de principio a fin</h2><p>1. <b>Compradora.</b> Lucía cuenta varios problemas a la vez, por texto o audio. Si cae agua, Clara le ayuda a cortarla.</p><p>2. <b>Posventa.</b> María gestiona avisos, planos e historial desde el panel web o la app móvil. Desde Telegram también puede consultar pendientes y aprobar la misma visita.</p><p>3. <b>Fontanero.</b> Acepta, avisa de que sale y envía la foto de la reparación.</p><p>4. <b>Compradora.</b> Lucía da el visto bueno o reabre el aviso.</p><p>5. <b>Dirección.</b> Ve las cifras y lo que se sale de lo normal.</p><p>El botón naranja te lleva al paso siguiente. La demo no envía mensajes ni reserva citas reales, y los cambios duran hasta recargar.</p>${button("Empezar", "$('dialog').close();resetDemo()", "dark")}${button("Cerrar", "$('dialog').close()", "subtle")}`;
   $("dialog").showModal();
 }
 function render() {
+  const previous = $(".app-content");
+  const offset = previous?.dataset.view === view ? previous.scrollTop : 0;
   $("section").className = tab % 2 ? "scene" : "dashboard";
   $("nav").innerHTML = navOrder
     .map(
@@ -146,6 +152,7 @@ function render() {
     )
     .join("");
   $("section").innerHTML = [dashboard, whatsapp, desk, worker][tab]();
+  if (offset && $(".app-content")) $(".app-content").scrollTop = offset;
   const chat = $(".chat");
   if (chat) {
     // Los mensajes más altos que la pantalla se leen desde el principio.
@@ -547,10 +554,10 @@ function respond(accept) {
   mode = 0;
   const damp = items[0];
   if (accept) {
-    approvedInChat = telegramActive;
+    approvalSource = deskSources[deskChannel];
     job = 1;
     unread.add(3);
-    addEvent("Hoy", "María", `Aprueba la visita para ${when()} desde ${telegramActive ? "Telegram" : "el panel web"}`);
+    addEvent("Hoy", "María", `Aprueba la visita para ${when()} desde ${approvalSource}`);
     historyWorker.push(
       msg(
         `${photo}<b>${urgent ? "Urgente. " : ""}Trabajo #${ref}${reopened ? " (reabierto)" : ""}</b><br>Humedad en el techo, ${urgent ? "cae agua" : "sin goteo"}<br>Las Encinas, B 3ºA<br>${slot}<br><br>${floorPlan({ mini: true, marks: [{ room: damp.room, text: "1", hot: urgent }], title: "Estancia del aviso en el plano" })}<b>${rooms[damp.room].name}.</b> Ubicación de la llave de paso sin confirmar.<br><br>¿Puedes ir a esa hora?`,
@@ -627,9 +634,10 @@ function finishJob() {
 }
 const quick = (list) =>
   list.map((t) => button(t, `sayWA('${t}')`)).join("");
+const phoneStatus = `<div class="system line" aria-hidden="true">17:24<span class="island"></span><svg width="51" height="14" viewBox="0 0 51 14" fill="currentColor"><path d="M0 12V9h2v3zm4 0V7h2v5zm4 0V5h2v7zm4 0V2h2v10zM16 5q7-7 14 0l-7 7zM33 3h15v9H33zM49 6h2v3h-2z"/></svg></div>`;
 function phone(messages, choices) {
   const tg = tab === 2;
-  return `<div class="stage">${tg ? "" : nextButton()}<div class="phone ${tg ? "tg" : ""}"><div class="system line" aria-hidden="true">17:24<span class="island"></span><svg width="51" height="14" viewBox="0 0 51 14" fill="currentColor"><path d="M0 12V9h2v3zm4 0V7h2v5zm4 0V5h2v7zm4 0V2h2v10zM16 5q7-7 14 0l-7 7zM33 3h15v9H33zM49 6h2v3h-2z"/></svg></div>
+  return `<div class="stage">${tg ? "" : nextButton()}<div class="phone ${tg ? "tg" : ""}">${phoneStatus}
  <div class="contact line"><span class="avatar">${$(".brand svg").outerHTML}</span><b>Clara · ${["", "Las Encinas", "Posventa", "Trabajos"][tab]}</b><span class="grow"></span>${icon(tg ? 2 : 1)}</div>
  ${tg ? pinned() : ""}<div class="chat" aria-live="polite">${messages}</div><div class="choices">${choices}</div></div></div>`;
 }
@@ -679,7 +687,7 @@ function telegram() {
     );
     if (approved)
       chat +=
-        (approvedInChat ? msg(urgent ? "Enviar fontanero hoy" : "Aprobar visita", true) : msg("Has aprobado la visita desde el panel web.")) +
+        (approvalSource === "Telegram" ? msg(urgent ? "Enviar fontanero hoy" : "Aprobar visita", true) : msg(`Has aprobado la visita desde ${approvalSource}.`)) +
         msg("Le he pasado el trabajo a Aguaclara." + (job === 1 ? " Espero su respuesta." : "")) +
         (job >= 2 ? msg("Aguaclara acepta. He añadido la cita a tu calendario y he enviado la confirmación a Lucía por email y WhatsApp.") : "") +
         (job >= 3 ? msg(fixed + "Aguaclara ha terminado. Le he pedido el visto bueno a Lucía.") : "") +
