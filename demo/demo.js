@@ -6,14 +6,16 @@ const paths = [
   "M5 2h10l5 5v15H5z M15 2v6h5 M9 11l6 7m0-7-6 7",
   "M12 2Q12 12 2 12Q12 12 12 22Q12 12 22 12Q12 12 12 2",
   "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-8 8l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 8-8z",
+  "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
+  "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3",
 ];
 const icon = (i) =>
   `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[i]}"/></svg>`;
 const button = (text, action, cl = "") =>
   `<button class="${cl}" onclick="${action}">${text}</button>`;
-const names = ["Dirección", "Compradora", "Responsable", "Fontanero"];
-const channels = ["Panel web", "WhatsApp", "Telegram", "WhatsApp"];
-const tabIcons = [0, 1, 2, 5];
+const names = ["Dirección", "Compradora", "Posventa", "Fontanero"];
+const channels = ["Panel web", "WhatsApp", "Web y Telegram", "WhatsApp"];
+const tabIcons = [0, 1, 6, 5];
 const sites = ["Todas", ...new Set(base.map((r) => r[1]))];
 // Las fechas se calculan a partir del día en que se abre la demo.
 const today = new Date();
@@ -73,21 +75,31 @@ const unread = new Set();
 const navOrder = [1, 2, 3, 0];
 let tab = 1,
   site = 0,
+  // 0 sin aviso, 1 avisos leídos, 2 registrados
   wa = 0,
+  items = [],
   slot = "",
+  urgent = false,
+  valve = 0, // 1 llave cerrada, 2 no la encuentra
   approved = false,
   // 0 sin enviar, 1 enviado al fontanero, 2 aceptado, 3 reparado, 4 resuelto
   job = 0,
+  onWay = false,
+  blindDone = false,
+  talked = false,
   reopened = false,
   budget = 0, // 1 aprobado, 2 rechazado
   mode = 0,
   ins = 0,
-  imported = null;
+  imported = null,
+  preview = true,
+  historyWA = [],
+  historyWorker = [];
+const ref = 1082 + base.length;
 const rows = () =>
   wa >= 2
-    ? [...base, [1082 + base.length, sites[1], 5, "Fontanería", job === 4 ? 0 : 1]]
+    ? [...base, ...items.map((i) => [i.id, sites[1], 5, kinds[i.kind].trade, Number(itemOpen(i))])]
     : base;
-const ref = 1082 + base.length;
 function go(i) {
   unread.delete(i);
   tab = i;
@@ -101,45 +113,56 @@ function go(i) {
 function startDemo() {
   if (preview) resetDemo();
   else go(1);
-  $("#message").focus({ preventScroll: true });
+  if (matchMedia("(hover: hover)").matches)
+    $("#message").focus({ preventScroll: true });
 }
 function resetDemo() {
   preview = false;
   historyWA = [day("Hoy"), msg(greeting)];
   historyWorker = [day("Hoy"), msg(workerGreeting)];
   hours = visitOptions(today, 2);
-  job = budget = 0;
-  reopened = false;
-  site = wa = mode = ins = 0;
-  slot = "";
-  approved = false;
+  items = [];
+  events = [];
+  site = wa = mode = ins = job = valve = budget = group = chase = warranty = 0;
+  slot = home = room = "";
+  approved = urgent = onWay = blindDone = talked = reopened = inspection = false;
+  view = "decisions";
   imported = null;
   unread.clear();
   go(1);
 }
 function guide() {
   $("dialog").innerHTML =
-    `<h2>Un aviso, de principio a fin</h2><p>1. <b>Compradora.</b> Lucía avisa de una humedad por WhatsApp y elige una hora.</p><p>2. <b>Responsable.</b> Aprueba la cita desde Telegram.</p><p>3. <b>Fontanero.</b> Acepta el trabajo y envía la foto de la reparación.</p><p>4. <b>Compradora.</b> Lucía da el visto bueno y el aviso queda resuelto. Si el problema sigue, se reabre.</p><p>5. <b>Dirección.</b> Ve las cifras y solo lo que necesita su atención. También puede subir un Excel.</p><p>El botón naranja te lleva siempre al paso siguiente. La demo no envía mensajes ni reserva citas reales, y los cambios duran hasta recargar.</p>${button("Empezar", "$('dialog').close();resetDemo()", "dark")}${button("Cerrar", "$('dialog').close()", "subtle")}`;
+    `<h2>Un aviso, de principio a fin</h2><p>1. <b>Compradora.</b> Lucía cuenta varios problemas a la vez, por texto o audio. Si cae agua, Clara le ayuda a cortarla.</p><p>2. <b>Posventa.</b> María ve solo lo que tiene que decidir, y en el plano, de qué estancia viene cada aviso.</p><p>3. <b>Fontanero.</b> Acepta, avisa de que sale y envía la foto de la reparación.</p><p>4. <b>Compradora.</b> Lucía da el visto bueno o reabre el aviso.</p><p>5. <b>Dirección.</b> Ve las cifras y lo que se sale de lo normal.</p><p>El botón naranja te lleva al paso siguiente. La demo no envía mensajes ni reserva citas reales, y los cambios duran hasta recargar.</p>${button("Empezar", "$('dialog').close();resetDemo()", "dark")}${button("Cerrar", "$('dialog').close()", "subtle")}`;
   $("dialog").showModal();
 }
 function render() {
-  $("section").className = tab === 0 ? "dashboard" : "scene";
+  $("section").className = tab % 2 ? "scene" : "dashboard";
   $("nav").innerHTML = navOrder
     .map(
       (i) =>
         `<button onclick="go(${i})" aria-label="${names[i]}, ${channels[i]}" aria-pressed="${tab === i}">${icon(tabIcons[i])}<span class="caption"><small>0${navOrder.indexOf(i) + 1}</small><b>${names[i]}</b><span>${channels[i]}</span></span>${unread.has(i) ? '<span class="notification" role="img" aria-label="Hay novedades"></span>' : ""}</button>`,
     )
     .join("");
-  $("section").innerHTML = [dashboard, whatsapp, telegram, worker][tab]();
+  $("section").innerHTML = [dashboard, whatsapp, desk, worker][tab]();
   const chat = $(".chat");
-  if (chat) chat.scrollTop = chat.scrollHeight;
+  if (chat) {
+    // Los mensajes más altos que la pantalla se leen desde el principio.
+    const end = [...chat.querySelectorAll(".msg")].at(-1);
+    chat.scrollTop =
+      preview && tab === 1
+        ? 0
+        : end.offsetHeight > chat.clientHeight - 16
+          ? end.offsetTop - chat.offsetTop - 8
+          : chat.scrollHeight;
+  }
 }
 // El paso que toca ahora: [papel, texto del botón].
 function nextStep() {
-  if (preview || wa < 2 || (!slot && !reopened))
+  if (preview || wa < 2 || (urgent && !valve) || (!slot && !reopened))
     return [1, "Continuar con el aviso de Lucía"];
   if (!slot) return [1, "Elegir otra hora como Lucía"];
-  if (!approved) return [2, "Aprobar la cita como responsable"];
+  if (!approved) return [2, urgent ? "Enviar un fontanero como posventa" : "Aprobar la visita como posventa"];
   if (job === 1) return [3, "Aceptar el trabajo como fontanero"];
   if (job === 2) return [3, "Hacer la reparación como fontanero"];
   if (job === 3) return [1, "Dar el visto bueno como Lucía"];
@@ -147,7 +170,7 @@ function nextStep() {
 }
 function nextButton() {
   const [target, text] = nextStep();
-  return target === tab ? "" : button(text + " →", `go(${target})`, "next");
+  return preview || wa < 2 || target === tab ? "" : button(text + " →", `go(${target})`, "next");
 }
 const counts = (a) => baseMonths.map((_, m) => a.filter((r) => r[2] === m).length);
 function spark(seq, color) {
@@ -211,7 +234,7 @@ function dashboard() {
       .join(" "),
   ];
   return `<div><div class="line top"><h2>Resumen ejecutivo</h2><div class="grow"></div>${button(icon(3) + "Subir Excel", "openExcel()", "upload")}<select aria-label="Promoción" onchange="site=this.selectedIndex;render()">${sites.map((s, i) => "<option " + (site === i ? "selected" : "") + ">" + s + "</option>").join("")}</select></div>
- <div class="note" style="margin-top:7px">${imported ? imported.label + " · " + source.length + " filas analizadas · " + monthNames[months[0]] + " a " + monthNames[months[5]].toLowerCase() : basePeriod() + " · Cartera de ejemplo"}${!imported && wa >= 2 && site < 2 ? " + 1 aviso de WhatsApp" : ""}</div>
+ <div class="note" style="margin-top:7px">${imported ? imported.label + " · " + source.length + " filas analizadas · " + monthNames[months[0]] + " a " + monthNames[months[5]].toLowerCase() : basePeriod() + " · Cartera de ejemplo"}${!imported && wa >= 2 && site < 2 ? " + " + items.length + (items.length === 1 ? " aviso" : " avisos") + " de WhatsApp" : ""}</div>
  ${attention(all, months, sites[site])}
  ${imported ? button("Volver a la cartera de ejemplo", "imported=null;site=0;render()", "subtle return") : ""}
  <div class="metrics">${metrics.map(([k, n, seq, c]) => `<div class="metric">${k}<b>${n}</b>${spark(seq, c)}</div>`).join("")}</div>
@@ -286,35 +309,6 @@ function attention(all, months, selected) {
       : "<p>No hay nada fuera de lo normal.</p>"
   }</div>${!imported && job === 4 && site < 2 ? `<p class="closed">✓ Último aviso resuelto: #${ref}, fontanería en Las Encinas</p>` : ""}`;
 }
-// Seguimiento del aviso, como mensaje fijado en el chat del responsable.
-function pinned() {
-  if (wa < 2) return "";
-  const done = job === 4 ? 5 : job === 3 ? 4 : job === 2 ? 3 : approved ? 2 : 1;
-  const status =
-    job === 4
-      ? "Resuelto"
-      : job === 3
-        ? "Reparado, falta el visto bueno"
-        : job === 2
-          ? "Cita confirmada"
-          : approved
-            ? "Falta que acepte el fontanero"
-            : slot
-              ? "Cita por aprobar"
-              : reopened
-                ? "Reabierto, sin hora"
-                : "Esperando hora de Lucía";
-  return `<div class="pin${job === 4 ? " ok" : ""}"><b>#${ref} · Humedad en B 3ºA</b><span>${status} · Paso ${done} de 5</span><div aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= done ? "done" : ""}"></i>`).join("")}</div></div>`;
-}
-const msg = (text, out = false) =>
-  `<div class="msg ${out ? "out" : ""}">${text}</div>`;
-const day = (text) => `<div class="day">${text}</div>`;
-function phone(messages, choices) {
-  const tg = tab === 2;
-  return `<div class="stage">${nextButton()}<div class="phone ${tg ? "tg" : ""}"><div class="system line" aria-hidden="true">17:24<span class="island"></span><svg width="51" height="14" viewBox="0 0 51 14" fill="currentColor"><path d="M0 12V9h2v3zm4 0V7h2v5zm4 0V5h2v7zm4 0V2h2v10zM16 5q7-7 14 0l-7 7zM33 3h15v9H33zM49 6h2v3h-2z"/></svg></div>
- <div class="contact line"><span class="avatar">${$(".brand svg").outerHTML}</span><b>Clara · ${["", "Las Encinas", "Posventa", "Trabajos"][tab]}</b><span class="grow"></span>${icon(tg ? 2 : 1)}</div>
- ${tg ? pinned() : ""}<div class="chat" aria-live="polite">${messages}</div><div class="choices">${choices}</div></div></div>`;
-}
 // Dos opciones de visita en días laborables distintos.
 function visitOptions(from, days) {
   const first = nextWorkday(from, days),
@@ -329,7 +323,7 @@ function visitOptions(from, days) {
 }
 let hours = visitOptions(today, 2);
 const spoken = (label) => label.toLowerCase().replace(" · ", " a las ");
-const when = () => spoken(slot);
+const when = () => (slot.startsWith("Hoy") ? "" : "el ") + spoken(slot);
 const offer = () =>
   `¿Te viene bien el ${spoken(hours[0].label)} o el ${spoken(hours[1].label)}?`;
 const plain = (s) =>
@@ -356,77 +350,146 @@ function pick(t) {
   }
   return -1;
 }
-const greeting = "Hola, Lucía. ¿Qué ocurre en tu vivienda del edificio B, 3ºA?";
-const workerGreeting = "Buenos días, Javier. Aquí te llegarán los trabajos de Aguaclara.";
-const fixed =
-  '<img src="reparado.webp" alt="Techo del baño reparado, sin mancha">';
+// Conversaciones simuladas. Cada respuesta sale de reglas, sin IA real.
+const msg = (text, out = false) =>
+  `<div class="msg ${out ? "out" : ""}">${text}</div>`;
+const day = (text) => `<div class="day">${text}</div>`;
+// Todo mensaje importante dice quién se ocupa y qué viene después.
+const step = (who, next) =>
+  `<br><br><b>Se ocupa:</b> ${who}<br><b>Próximo paso:</b> ${next}`;
 const photo =
   '<img src="humedad.webp" alt="Mancha de humedad en el techo del baño">';
-let preview = true,
-  historyWorker = [day("Hoy"), msg(workerGreeting)],
-  historyWA = [
-    day("Hoy"),
-    msg(photo + "Hola, ha salido una humedad en el baño.", true),
-    msg("Hola, Lucía. ¿Cae agua ahora mismo?"),
-    msg("No, solo se ve la mancha.", true),
-    msg(
-      "He registrado el aviso #" +
-        ref +
-        ". ¿Te viene bien el " +
-        spoken(hours[0].label) +
-        "?",
-    ),
-  ];
-wa = 2;
-
+const fixed =
+  '<img src="reparado.webp" alt="Techo del baño reparado, sin mancha">';
+const greeting =
+  "Hola, Lucía. Soy Clara, de posventa. Cuéntame qué has visto en tu vivienda, B 3ºA. Puedes mandarme varias cosas a la vez, con texto, fotos o un audio.";
+const workerGreeting =
+  "Buenos días, Javier. Aquí te llegarán los trabajos de Aguaclara.";
+const sample =
+  "Hay una humedad en el techo del baño principal, la persiana del dormitorio principal no baja y la encimera de la cocina tiene una raya.";
+const kinds = {
+  humedad: { title: "Humedad en el techo", noun: "la humedad", trade: "Fontanería", test: /humedad|mancha|gotera|gotea|agua|fuga/, rooms: ["banop", "bano2"] },
+  persiana: { title: "Persiana que no baja", noun: "la persiana", trade: "Carpintería", test: /persiana/, rooms: ["salon", "dormp", "dorm2"] },
+  encimera: { title: "Raya en la encimera", noun: "la encimera", trade: "Marmolería", test: /encimera/, rooms: ["cocina"] },
+};
+const roomTests = [
+  ["banop", /bano (principal|grande|de matrimonio|del dormitorio)/],
+  ["bano2", /bano (2|dos|pequeno|segundo)|segundo bano|aseo/],
+  ["dormp", /(dormitorio|habitacion|cuarto) (principal|grande|de matrimonio)/],
+  ["dorm2", /(dormitorio|habitacion) (2|dos|pequen[oa])|segund[oa] (dormitorio|habitacion)/],
+  ["dorm3", /(dormitorio|habitacion) (3|tres)|tercer[oa]? (dormitorio|habitacion)/],
+  ["salon", /salon|comedor/],
+  ["cocina", /cocina/],
+  ["lavadero", /lavadero/],
+  ["terraza", /terraza/],
+  ["recibidor", /recibidor|entrada/],
+];
+const findRoom = (t) => roomTests.find(([, test]) => test.test(t))?.[0] ?? "";
+function readItems(t) {
+  const found = {};
+  for (const part of t.split(/[,.;\n]| y /))
+    for (const [kind, k] of Object.entries(kinds))
+      if (k.test.test(part) && !found[kind])
+        found[kind] = kind === "encimera" ? "cocina" : findRoom(part);
+  return Object.keys(kinds)
+    .filter((k) => k in found)
+    .map((kind, i) => ({ kind, room: found[kind], id: ref + i }));
+}
+const itemOpen = (i) =>
+  i.kind === "humedad" ? job < 4 : i.kind === "persiana" ? !blindDone : warranty !== 1;
+function itemState(i) {
+  if (i.kind === "encimera")
+    return ["Garantía por revisar", "No cubierto, explicado", "Reparación aprobada"][warranty];
+  if (i.kind === "persiana")
+    return blindDone ? "Resuelto" : urgent ? "Pendiente de cita" : job >= 2 ? "Cita confirmada" : "Pendiente de cita";
+  return job === 4 ? "Resuelto" : job === 3 ? "Reparado, falta visto bueno" : job === 2 ? "Cita confirmada" : slot ? "Cita por aprobar" : reopened ? "Reabierto" : "Pendiente de cita";
+}
+const itemList = () =>
+  items.map((i, n) => `${n + 1}. ${kinds[i.kind].title} · ${rooms[i.room].name}`).join("<br>");
+const missingRoom = () => items.find((i) => !i.room);
+const hasBlind = () => items.some((i) => i.kind === "persiana");
+const DRIP = "¿Cae agua ahora mismo o solo se ve la mancha?";
+function askNext() {
+  const item = missingRoom();
+  if (item) return `¿Dónde está ${kinds[item.kind].noun}?`;
+  wa = 1;
+  return `${items.length > 1 ? `Anotadas las ${items.length} cosas, por orden de importancia` : "Anotado"}:<br><br>${itemList()}<br><br>Empiezo por la humedad. ${DRIP}`;
+}
+const planImage = (extra = {}) =>
+  floorPlan({ mini: true, marks: items.map((i, n) => ({ room: i.room, text: n + 1 })), title: "Tus avisos en el plano de la vivienda", ...extra });
+function register() {
+  wa = 2;
+  site = 0;
+  unread.add(2);
+  addEvent("Hoy", "Lucía", `Aviso por WhatsApp: ${items.map((i) => kinds[i.kind].title.toLowerCase() + " (" + rooms[i.room].name.toLowerCase() + ")").join(", ")}`, "humedad.webp");
+}
 function buyerReply(text) {
   const t = plain(text);
   if (job >= 3) return buyerReview(t);
-  if (!wa) {
-    if (!/humedad|mancha|gotera/.test(t))
-      return "En esta demo puedes avisar de una humedad en el techo del baño.";
-    wa = 1;
-    return "¿Cae agua ahora mismo o solo se ve la mancha?";
+  if (!items.length) {
+    const found = readItems(t);
+    if (found[0]?.kind !== "humedad")
+      return "En esta demo, empieza por una humedad en el baño. En el mismo mensaje puedes añadir una persiana o la encimera.";
+    items = found;
+    return askNext();
+  }
+  if (missingRoom()) {
+    const found = findRoom(t) || (/pequen/.test(t) ? "bano2" : /principal|grande/.test(t) ? (missingRoom().kind === "humedad" ? "banop" : "dormp") : "");
+    if (found) missingRoom().room = found;
+    return askNext();
   }
   if (wa === 1) {
-    if (!/^(no\b|solo\b|es una mancha)|no (cae|gotea)/.test(t))
-      return "Si hay una fuga activa, contacta con el servicio de urgencias de la promoción. Esta demo solo simula una mancha sin goteo.";
-    wa = 2;
-    site = 0;
-    return "He registrado el aviso #" + ref + ". " + offer();
+    const no = /\bno\b|\bsolo\b|\bseca\b/.test(t),
+      yes = /\bsi\b|cae|gotea|chorre|sale agua|mucha/.test(t);
+    if (!no && !yes) return DRIP;
+    register();
+    if (no) {
+      const ids = items.map((i) => "#" + i.id).join(", ").replace(/, ([^,]*)$/, " y $1");
+      return `${planImage()}Registrado y situado en el plano de tu vivienda: ${ids}.<br><br>${hasBlind() ? "El fontanero y el persianista pueden ir el mismo día. " : ""}${offer()}${step("María, de posventa", "confirmo la cita hoy mismo")}`;
+    }
+    urgent = true;
+    slot = "Hoy · 19:00";
+    addEvent("Hoy", "Clara", "Detecta goteo activo, avisa a María y explica cómo cortar el agua");
+    return `${planImage({ valve: true, marks: [{ room: items[0].room, text: "!", hot: true }] })}<b>Cierra la llave de paso general.</b> Está en el lavadero, marcada en azul. Si es de rueda, gírala a la derecha; si es de palanca, crúzala.<br><br>No toques enchufes ni luces que estén mojados. Si hay peligro, sal y llama al 112.<br><br>Ya he avisado a María, la responsable.`;
+  }
+  if (urgent && !valve) {
+    valve = /\bno\b/.test(t) ? 2 : 1;
+    unread.add(2);
+    addEvent("Hoy", "Lucía", valve === 1 ? "Confirma que ha cerrado la llave de paso" : "No encuentra la llave de paso");
+    return valve === 1
+      ? `Muy bien. Déjala cerrada hasta que llegue el fontanero.${step("María, de posventa", "envía un fontanero hoy. Te digo la hora en cuanto acepte")}`
+      : `No te preocupes. María te llama ahora mismo para ayudarte.${step("María, de posventa", "te llama y envía un fontanero hoy")}`;
+  }
+  if (/\bmaria\b|una persona|hablar con|llamad?me|que me llam/.test(t)) {
+    talked = true;
+    unread.add(2);
+    addEvent("Hoy", "Lucía", "Pide hablar con una persona");
+    return "Claro. María te llama hoy antes de las 19:00. Le paso las fotos y la conversación para que no tengas que repetirlo todo.";
   }
   const status = slot
-    ? (job === 2 ? "Cita confirmada para el " : "Has solicitado el ") +
+    ? (job === 2 ? "Cita confirmada para " : urgent ? "Estoy organizando la visita para " : "Has pedido cita para ") +
       when() +
-      (job === 2
-        ? ". El aviso sigue abierto."
-        : ". Te avisaré por aquí cuando se confirme.")
+      (job === 2 ? "." : ". Te aviso por aquí en cuanto se confirme.")
     : "Todavía no hay cita. " + offer();
+  if (urgent) return status;
   if (/gracias|perfecto|^ok\b/.test(t)) return "¡De nada, Lucía! " + status;
-  if (
-    /cambiar|otro horario|otra hora|no puedo|no me (va|viene)/.test(t) &&
-    !t.includes("prefiero")
-  )
-    return "Escríbeme la nueva opción que prefieres. " + offer();
+  if (/cambiar|otro horario|otra hora|no puedo|no me (va|viene)/.test(t) && !t.includes("prefiero"))
+    return "Dime qué opción prefieres. " + offer();
   const option = pick(t);
   if (option < 0 || /\bno\b/.test(t)) return status;
   const selected = hours[option].label;
   if (slot === selected) return status;
   if (job)
-    historyWorker.push(
-      msg("La compradora ha pedido cambiar la hora. Te aviso con la nueva cita."),
-    );
+    historyWorker.push(msg("La compradora ha pedido cambiar la hora. Te aviso con la nueva cita."));
   slot = selected;
   job = 0;
+  onWay = false;
   site = 0;
-  unread.add(2);
   approved = false;
   mode = 0;
-  return (
-    "Anoto tu preferencia para el " +
-    when() +
-    ". El equipo de posventa revisará la solicitud y te confirmaré la cita por aquí."
-  );
+  unread.add(2);
+  addEvent("Hoy", "Lucía", `Elige ${when()}`);
+  return `Anotado, ${when()}.${step("María, de posventa", "aprueba la visita y te lo confirmo hoy. Si hay retraso, te aviso yo")}`;
 }
 function buyerReview(t) {
   const again =
@@ -434,19 +497,19 @@ function buyerReview(t) {
       t.replace(/\b(ya no|no queda|sin) (hay |se ve |sale |ni )?(rastro|goteras?|gotea|mancha|humedad|la mancha|nada)\b/g, "bien"),
     );
   if (again) {
-    const last = hours.find((h) => h.label === slot).date;
+    const last = hours.find((h) => h.label === slot)?.date ?? today;
     hours = visitOptions(last, 2);
     slot = "";
-    approved = false;
+    approved = urgent = onWay = false;
     job = 0;
     mode = 0;
     reopened = true;
+    view = "decisions";
     unread.add(0);
-      unread.add(2);
-    historyWorker.push(
-      msg("Lucía dice que el problema continúa. He reabierto el aviso #" + ref + " y te avisaré con la nueva cita."),
-    );
-    return "Siento que siga el problema. He reabierto el aviso #" + ref + " y el equipo ya lo sabe. " + offer();
+    unread.add(2);
+    historyWorker.push(msg("Lucía dice que el problema continúa. He reabierto el aviso #" + ref + " y te avisaré con la nueva cita."));
+    addEvent("Tras la visita", "Lucía", "El problema continúa. Aviso reabierto");
+    return `Siento que siga el problema. He reabierto el aviso #${ref}, con las fotos de antes y de ahora. ${offer()}${step("María, de posventa", "revisa el caso y te confirmo la nueva visita")}`;
   }
   if (job === 4)
     return "El aviso #" + ref + " está resuelto. Si vuelve a salir la humedad, escríbeme y lo reabro.";
@@ -456,53 +519,46 @@ function buyerReview(t) {
   unread.add(0);
   unread.add(2);
   unread.add(3);
-  historyWorker.push(
-    msg("Lucía ha dado el visto bueno. El trabajo #" + ref + " queda cerrado. Gracias, Javier."),
-  );
-  return "¡Gracias, Lucía! El aviso #" + ref + " queda resuelto. Si vuelve a salir la humedad, escríbeme y lo reabro.";
+  historyWorker.push(msg("Lucía ha dado el visto bueno. El trabajo #" + ref + " queda cerrado. Gracias, Javier."));
+  addEvent("Tras la visita", "Lucía", "Da el visto bueno. Aviso resuelto");
+  return `¡Gracias, Lucía! El aviso #${ref} queda resuelto.${hasBlind() && !blindDone ? " La persiana sigue pendiente: te propongo fecha mañana." : ""} Si vuelve a salir la humedad, escríbeme y lo reabro.`;
 }
 function sendWA(event) {
   event.preventDefault();
   sayWA($("#message").value.trim());
 }
-function sayWA(text) {
+function sayWA(text, audio = false) {
   if (!text) return;
   const safe = document.createElement("span");
   safe.textContent = text;
-  const answer =
-    preview &&
-    /^(si|vale|ok|perfecto)(?:[,.! ]|$)/.test(plain(text)) &&
-    pick(plain(text)) < 0
-      ? hours[0].label
-      : text;
   preview = false;
-  historyWA.push(
-    msg((wa === 0 ? photo : "") + safe.innerHTML, true),
-    msg(buyerReply(answer)),
-  );
+  const first = !items.length;
+  if (audio)
+    historyWA.push(
+      msg(`<div class="audio"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg>${[5, 9, 14, 8, 16, 11, 6, 13, 18, 10, 7, 14, 9, 5, 12, 8, 4].map((h) => `<i style="height:${h}px"></i>`).join("")}<span>0:11</span></div><em>Transcripción: «${safe.innerHTML}»</em>`, true),
+      msg(photo + "Esta es la mancha", true),
+    );
+  else historyWA.push(msg((first ? photo : "") + safe.innerHTML, true));
+  historyWA.push(msg(buyerReply(text)));
   render();
 }
 function respond(accept) {
   approved = accept;
   mode = 0;
+  const damp = items[0];
   if (accept) {
     job = 1;
     unread.add(3);
+    addEvent("Hoy", "María", `Aprueba la visita para ${when()}`);
     historyWorker.push(
       msg(
-        photo +
-          "Trabajo #" +
-          ref +
-          (reopened ? " (reabierto)" : "") +
-          "<br>Humedad en el techo del baño, sin goteo<br>Las Encinas, B 3ºA<br>" +
-          slot +
-          "<br><br>¿Puedes ir a esa hora?",
+        `${photo}<b>${urgent ? "Urgente. " : ""}Trabajo #${ref}${reopened ? " (reabierto)" : ""}</b><br>Humedad en el techo, ${urgent ? "cae agua" : "sin goteo"}<br>Las Encinas, B 3ºA<br>${slot}<br><br>${floorPlan({ mini: true, marks: [{ room: damp.room, text: "1", hot: urgent }], title: "Estancia del aviso en el plano" })}<b>${rooms[damp.room].name}.</b> Llave de paso en el lavadero.<br><br>¿Puedes ir a esa hora?`,
       ),
     );
   } else {
     slot = "";
     unread.add(1);
-    historyWA.push(msg("Necesitamos otra preferencia de horario. " + offer()));
+    historyWA.push(msg("María necesita otra hora. " + offer()));
   }
   render();
 }
@@ -511,163 +567,150 @@ function workerReply(accept) {
   unread.add(2);
   if (accept) {
     job = 2;
+    addEvent("Hoy", "Javier, de Aguaclara", "Acepta la visita");
     historyWorker.push(
       msg("Sí, allí estaré", true),
-      msg("Perfecto. Cuando termines, mándame una foto de la reparación por aquí."),
+      msg("Perfecto. Avísame cuando salgas y, al terminar, mándame una foto de la reparación."),
     );
     historyWA.push(
-      msg(
-        "Lucía, cita confirmada. Aguaclara irá el " +
-          when() +
-          ". El aviso seguirá abierto hasta que nos digas que está arreglado.",
-      ),
+      msg(`Cita confirmada: ${when()}.${hasBlind() && !blindDone && !urgent ? " Después irá Persianas Sol, así lo resuelves todo en una visita." : ""}${step("Javier, fontanero de Aguaclara", urgent ? "te aviso cuando salga hacia tu casa" : "te lo recuerdo el día antes y te aviso cuando salga")}`),
     );
   } else {
     historyWorker.push(
       msg("A esa hora no puedo", true),
       msg("De acuerdo. Busco otra hora con la compradora y te aviso."),
     );
+    addEvent("Hoy", "Javier, de Aguaclara", "No puede a esa hora");
     hours = visitOptions(hours[1].date, 1);
     slot = "";
     approved = false;
     job = 0;
+    historyWA.push(msg(`Lucía, el fontanero no puede ir a esa hora. Siento el cambio. ${offer()}`));
+  }
+  render();
+}
+const visitDay = () => slot.split(" · ")[0];
+function leave() {
+  onWay = true;
+  unread.add(1);
+  unread.add(2);
+  addEvent(visitDay(), "Javier, de Aguaclara", "Sale hacia la vivienda");
+  if (!urgent) {
+    historyWorker.push(day(visitDay()));
     historyWA.push(
-      msg("Lucía, el fontanero no puede ir a esa hora. " + offer()),
+      day("El día antes"),
+      msg(`Te recuerdo la visita de mañana a las ${slot.split(" · ")[1]}. Si no puedes, dímelo y la cambio.`),
+      day(visitDay()),
     );
   }
+  historyWorker.push(msg("Voy de camino", true), msg("Gracias, aviso a Lucía."));
+  historyWA.push(msg("Javier va de camino. Llega en unos 20 minutos."));
   render();
 }
 function finishJob() {
   job = 3;
   unread.add(1);
   unread.add(2);
-  const date = day(slot.split(" · ")[0]);
+  const blindNow = !urgent && hasBlind() && !blindDone;
+  if (blindNow) blindDone = true;
+  addEvent(visitDay(), "Javier, de Aguaclara", "Cambia la junta que perdía", "reparado.webp");
   historyWorker.push(
-    date,
     msg(fixed + "Cambiada la junta que perdía. Techo seco y repasado.", true),
     msg("Recibido. Le pido el visto bueno a Lucía y te digo."),
   );
   historyWA.push(
-    date,
-    msg(
-      fixed +
-        "Lucía, Aguaclara ha terminado. Ha cambiado la junta que perdía y ha repasado el techo. ¿Ha quedado arreglado?",
-    ),
+    msg(`${fixed}Javier ha terminado. Ha cambiado la junta que perdía y ha repasado el techo.${blindNow ? " Persianas Sol también ha arreglado la persiana." : ""}<br><br>¿Ha quedado arreglada la humedad?`),
   );
   render();
+}
+const quick = (list) =>
+  list.map((t) => button(t, `sayWA('${t}')`)).join("");
+function phone(messages, choices) {
+  const tg = tab === 2;
+  return `<div class="stage">${tg ? "" : nextButton()}<div class="phone ${tg ? "tg" : ""}"><div class="system line" aria-hidden="true">17:24<span class="island"></span><svg width="51" height="14" viewBox="0 0 51 14" fill="currentColor"><path d="M0 12V9h2v3zm4 0V7h2v5zm4 0V5h2v7zm4 0V2h2v10zM16 5q7-7 14 0l-7 7zM33 3h15v9H33zM49 6h2v3h-2z"/></svg></div>
+ <div class="contact line"><span class="avatar">${$(".brand svg").outerHTML}</span><b>Clara · ${["", "Las Encinas", "Posventa", "Trabajos"][tab]}</b><span class="grow"></span>${icon(tg ? 2 : 1)}</div>
+ ${tg ? pinned() : ""}<div class="chat" aria-live="polite">${messages}</div><div class="choices">${choices}</div></div></div>`;
+}
+function whatsapp() {
+  let options = [];
+  if (job === 3) options = ["Sí, está arreglado", "No, el problema sigue"];
+  else if (items.length && missingRoom()) options = kinds[missingRoom().kind].rooms.map((r) => rooms[r].name);
+  else if (wa === 1) options = ["No, solo se ve la mancha", "Sí, está cayendo agua"];
+  else if (urgent && !valve) options = ["Ya la he cerrado", "No la encuentro"];
+  else if (wa === 2 && !slot) options = hours.map((h) => h.label);
+  else if (warranty === 1 && !talked) options = ["Hablar con María"];
+  const start = !items.length;
+  const mic = start
+    ? `<button type="button" class="mic" aria-label="Enviar un audio de ejemplo" title="Enviar un audio de ejemplo" onclick="sayWA(sample,true)">${icon(7)}</button>`
+    : "";
+  return phone(
+    historyWA.join(""),
+    `${quick(options)}<form class="compose" onsubmit="sendWA(event)"><input id="message" aria-label="Mensaje de Lucía" autocomplete="off" maxlength="240" placeholder="Escribe un mensaje" value="${start ? sample : ""}">${mic}<button aria-label="Enviar mensaje" title="Enviar mensaje">${icon(2)}</button></form>`,
+  );
 }
 function worker() {
   const actions =
     job === 1
       ? button("Sí, allí estaré", "workerReply(true)") +
-        button("A esa hora no puedo", "workerReply(false)")
+        (urgent ? "" : button("A esa hora no puedo", "workerReply(false)"))
       : job === 2
-        ? button("Enviar foto de la reparación", "finishJob()")
+        ? onWay
+          ? button("Enviar foto de la reparación", "finishJob()")
+          : button("Voy de camino", "leave()")
         : `<p class="idle">${job === 3 ? "Esperando el visto bueno de Lucía" : job === 4 ? "Trabajo cerrado" : "No tienes trabajos por responder"}</p>`;
   return phone(historyWorker.join(""), actions);
 }
-function whatsapp() {
-  const suggestion = preview
-    ? "Sí, perfecto"
-    : [
-        "Tengo una humedad en el baño",
-        "Solo se ve la mancha",
-        "El " + dayNames[hours[0].date.getDay()].toLowerCase() + " a las 10",
-      ][wa];
-  const quick =
-    job === 3
-      ? button("Sí, está arreglado", "sayWA('Sí, está arreglado')") +
-        button("No, el problema sigue", "sayWA('No, el problema sigue')")
-      : "";
-  const input = `${quick}<form class="compose" onsubmit="sendWA(event)"><input id="message" aria-label="Mensaje de Lucía" autocomplete="off" maxlength="240" placeholder="Escribe un mensaje" value="${slot ? "" : suggestion}"><button aria-label="Enviar mensaje" title="Enviar mensaje">${icon(2)}</button></form>`;
-  return phone(historyWA.join(""), input);
+// Seguimiento del aviso, como mensaje fijado en el chat del responsable.
+function pinned() {
+  if (wa < 2) return "";
+  const done = job === 4 ? 5 : job === 3 ? 4 : job === 2 ? 3 : approved ? 2 : 1;
+  const status = job === 1 ? "Falta que acepte el fontanero" : itemState(items[0]);
+  return `<div class="pin${job === 4 ? " ok" : ""}"><b>#${ref} · ${rooms[items[0].room].name}, B 3ºA</b><span>${status} · Paso ${done} de 5</span><div aria-hidden="true">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= done ? "done" : ""}"></i>`).join("")}</div></div>`;
 }
 function telegram() {
   const n = rows().filter((r) => r[4]).length;
-  let chat = day("Hoy") + msg(
-    "Buenos días. Tienes " + n + " incidencias abiertas en tres promociones.",
-  );
+  let chat = day("Hoy") + msg(`Buenos días, María. Hay ${n} incidencias abiertas y ${pendingDecisions()} decisiones en tu bandeja.`);
   let actions = "";
   if (slot) {
     chat += msg(
-      "Visita #" +
-        ref +
-        " · Las Encinas, B 3ºA<br>Fontanería · Aguaclara<br>" +
-        slot +
-        (approved
-          ? ""
-          : "<br><br>WhatsApp para Lucía, cuando acepte el fontanero<br>«Cita confirmada. Aguaclara irá el " +
-            when() +
-            ".»"),
+      `${urgent ? "<b>Urgente: cae agua</b><br>" : ""}Visita #${ref} · Las Encinas, B 3ºA<br>${rooms[items[0].room].name} · Aguaclara<br>${slot}`,
     );
     if (approved)
       chat +=
-        msg("Aprobar cita y aviso", true) +
+        msg(urgent ? "Enviar fontanero hoy" : "Aprobar visita", true) +
         msg("Hecho. Le he pasado el trabajo a Aguaclara y espero su respuesta.") +
-        (job >= 2
-          ? msg(
-              "Aguaclara acepta. He añadido la cita a tu calendario y se la he confirmado a Lucía por WhatsApp.",
-            )
-          : "") +
-        (job >= 3
-          ? day(slot.split(" · ")[0]) +
-            msg(
-              fixed +
-                "Aguaclara ha terminado. Ha cambiado la junta que perdía. Le he pedido el visto bueno a Lucía.",
-            )
-          : "") +
-        (job === 4
-          ? msg(
-              "Lucía confirma que está arreglado. El aviso #" +
-                ref +
-                " queda resuelto.",
-            )
-          : "");
+        (job >= 2 ? msg("Aguaclara acepta. He añadido la cita a tu calendario y se la he confirmado a Lucía por WhatsApp.") : "") +
+        (job >= 3 ? msg(fixed + "Aguaclara ha terminado. Le he pedido el visto bueno a Lucía.") : "") +
+        (job === 4 ? msg("Lucía confirma que está arreglado. El aviso #" + ref + " queda resuelto.") : "");
     else
-      actions +=
-        button("Aprobar cita y aviso", "respond(true)") +
-        button("Pedir otro horario", "respond(false)");
+      actions += button(urgent ? "Enviar fontanero hoy" : "Aprobar visita", "respond(true)") + (urgent ? "" : button("Pedir otra hora", "respond(false)"));
   } else
     chat += msg(
       reopened
-        ? "Lucía dice que el problema continúa. He reabierto el aviso #" +
-            ref +
-            " y le he ofrecido otras dos fechas."
+        ? "Lucía dice que el problema continúa. He reabierto el aviso #" + ref + " y le he ofrecido otras dos fechas."
         : wa >= 2
-        ? "Lucía tiene un aviso de humedad abierto. Estoy esperando su preferencia de horario."
-        : "No hay citas pendientes de aprobación. ¿Qué quieres consultar?",
+          ? "Lucía ha avisado de una humedad. Estoy esperando a que elija hora."
+          : "No hay citas pendientes de aprobación. ¿Qué quieres consultar?",
     );
   if (mode >= 1)
     chat +=
       msg("¿Qué promoción tiene más pendientes?", true) +
-      msg(
-        "Las Encinas, con " +
-          rows().filter((r) => r[4] && r[1] === sites[1]).length +
-          " avisos abiertos. ¿Quieres que te diga cuáles son las más importantes?",
-      );
+      msg("Las Encinas, con " + rows().filter((r) => r[4] && r[1] === sites[1]).length + " avisos abiertos. ¿Te digo cuáles llevan más tiempo?");
   if (mode === 2) {
-    const oldest = rows()
-      .filter((r) => r[4] && r[1] === sites[1])
-      .sort((a, b) => a[2] - b[2])
-      .slice(0, 3);
+    const oldest = rows().filter((r) => r[4] && r[1] === sites[1]).sort((a, b) => a[2] - b[2]).slice(0, 3);
     chat +=
       msg("Sí, dime cuáles.", true) +
-      msg(
-        "Por tiempo de espera, empezaría por estas tres incidencias de Las Encinas:<br><br>" +
-          oldest
-            .map(
-              ([id, , month, trade]) =>
-                "#" + id + " · " + trade + " · " + monthNames[baseMonths[month]].toLowerCase(),
-            )
-            .join("<br>") +
-          "<br><br>Conviene comprobar si alguna requiere atención urgente.",
-      );
+      msg("Los que más esperan en Las Encinas:<br><br>" + oldest.map(([id, , month, trade]) => "#" + id + " · " + trade + " · " + monthNames[baseMonths[month]].toLowerCase()).join("<br>"));
   }
   actions +=
-    (mode === 1
-      ? button("Sí, dime cuáles", "mode=2;render()") +
-        button("Ahora no", "mode=0;render()")
-      : button("Consultar pendientes", "mode=1;render()"));
+    mode === 1
+      ? button("Sí, dime cuáles", "mode=2;render()") + button("Ahora no", "mode=0;render()")
+      : button("Consultar pendientes", "mode=1;render()");
   return phone(chat, actions);
 }
+function openingPreview() {
+  items = readItems(plain(sample));
+  historyWA = [day("Hoy"), msg(photo + sample, true), msg(askNext())];
+}
+openingPreview();
 render();
