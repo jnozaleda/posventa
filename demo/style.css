@@ -1299,6 +1299,7 @@ i {
   width: 100%;
 }
 .app-content .tabs button {
+  flex: 1;
   white-space: normal;
   padding: 12px 6px;
   font-size: 13px;
