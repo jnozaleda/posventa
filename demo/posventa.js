@@ -1,5 +1,7 @@
 // Pantalla web del equipo de posventa: decisiones, plano, historial y Telegram.
-let view = "decisions",
+let telegramActive = false,
+  approvedInChat = false,
+  view = "decisions",
   group = 0, // 1 aprobado
   chase = 0, // 1 cambio de gremio, 2 esperar
   warranty = 0, // 1 no entra, 2 excepción
@@ -86,7 +88,22 @@ function historyView() {
 }
 function desk() {
   const n = pendingDecisions();
-  const tabs = [["decisions", "Decisiones" + (n ? ` (${n})` : "")], ["plan", "Plano"], ["history", "Historial"], ["telegram", "Telegram"]];
-  const next = approved || (reopened && !slot) ? nextButton() : "";
-  return `<div><div class="line top"><h2>Posventa · Las Encinas</h2></div><div class="tabs">${tabs.map(([k, t]) => `<button aria-pressed="${view === k}" onclick="view='${k}';render()">${t}</button>`).join("")}</div>${next ? `<div class="nextline">${next}</div>` : ""}${view === "telegram" ? `<div class="scene inner">${telegram()}</div>` : { decisions: decisionsView, plan: planView, history: historyView }[view]()}</div>`;
+  const tabs = [["decisions", "Decisiones" + (n ? ` (${n})` : "")], ["plan", "Plano"], ["history", "Historial"]];
+  const next = nextButton();
+  const panel = `<div class="tabs">${tabs.map(([k, t]) => `<button aria-pressed="${view === k}" onclick="view='${k}';render()">${t}</button>`).join("")}</div>`;
+  return `<div>
+    <div class="line top desk-head">
+      <h2>Posventa · Las Encinas</h2>
+      <div class="channels" role="group" aria-label="Canal de posventa">
+        <button aria-pressed="${!telegramActive}" onclick="telegramActive=false;render()">${icon(0)} Panel web</button>
+        <button aria-pressed="${telegramActive}" onclick="telegramActive=true;render()">${icon(2)} Telegram</button>
+      </div>
+    </div>
+    <p class="channel-note">${telegramActive
+      ? "Desde el móvil, María consulta pendientes y aprueba visitas con Clara. Los cambios se guardan en el panel web."
+      : "María gestiona las incidencias aquí. Cuando está en obra, también puede aprobar visitas desde Telegram."}</p>
+    ${telegramActive ? "" : panel}
+    ${next ? `<div class="nextline">${next}</div>` : ""}
+    ${telegramActive ? `<div class="scene inner">${telegram()}</div>` : { decisions: decisionsView, plan: planView, history: historyView }[view]()}
+  </div>`;
 }

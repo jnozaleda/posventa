@@ -14,7 +14,7 @@ const icon = (i) =>
 const button = (text, action, cl = "") =>
   `<button class="${cl}" onclick="${action}">${text}</button>`;
 const names = ["Dirección", "Compradora", "Posventa", "Fontanero"];
-const channels = ["Panel web", "WhatsApp", "Web y Telegram", "WhatsApp"];
+const channels = ["Indicadores", "WhatsApp", "Panel y Telegram", "WhatsApp"];
 const tabIcons = [0, 1, 6, 5];
 const sites = ["Todas", ...new Set(base.map((r) => r[1]))];
 // Las fechas se calculan a partir del día en que se abre la demo.
@@ -102,13 +102,13 @@ const rows = () =>
     : base;
 function go(i) {
   unread.delete(i);
+  if (i === 2 && visitPending()) view = "decisions";
   tab = i;
   render();
-  if (
-    matchMedia("(max-width: 800px)").matches ||
-    $("section").getBoundingClientRect().top < 0
-  )
-    $("section").scrollIntoView({ block: "start" });
+  const experience = $(".experience");
+  if (matchMedia("(max-width: 800px)").matches)
+    experience.scrollIntoView({ block: "start" });
+  else window.scrollTo(0, 0);
 }
 function startDemo() {
   if (preview) resetDemo();
@@ -126,6 +126,7 @@ function resetDemo() {
   site = wa = mode = ins = job = valve = budget = group = chase = warranty = 0;
   slot = home = room = "";
   approved = urgent = onWay = blindDone = talked = reopened = inspection = false;
+  telegramActive = approvedInChat = false;
   view = "decisions";
   imported = null;
   unread.clear();
@@ -133,7 +134,7 @@ function resetDemo() {
 }
 function guide() {
   $("dialog").innerHTML =
-    `<h2>Un aviso, de principio a fin</h2><p>1. <b>Compradora.</b> Lucía cuenta varios problemas a la vez, por texto o audio. Si cae agua, Clara le ayuda a cortarla.</p><p>2. <b>Posventa.</b> María ve solo lo que tiene que decidir, y en el plano, de qué estancia viene cada aviso.</p><p>3. <b>Fontanero.</b> Acepta, avisa de que sale y envía la foto de la reparación.</p><p>4. <b>Compradora.</b> Lucía da el visto bueno o reabre el aviso.</p><p>5. <b>Dirección.</b> Ve las cifras y lo que se sale de lo normal.</p><p>El botón naranja te lleva al paso siguiente. La demo no envía mensajes ni reserva citas reales, y los cambios duran hasta recargar.</p>${button("Empezar", "$('dialog').close();resetDemo()", "dark")}${button("Cerrar", "$('dialog').close()", "subtle")}`;
+    `<h2>Un aviso, de principio a fin</h2><p>1. <b>Compradora.</b> Lucía cuenta varios problemas a la vez, por texto o audio. Si cae agua, Clara le ayuda a cortarla.</p><p>2. <b>Posventa.</b> María gestiona avisos, planos e historial en el panel web. Desde Telegram también puede consultar pendientes y aprobar la misma visita.</p><p>3. <b>Fontanero.</b> Acepta, avisa de que sale y envía la foto de la reparación.</p><p>4. <b>Compradora.</b> Lucía da el visto bueno o reabre el aviso.</p><p>5. <b>Dirección.</b> Ve las cifras y lo que se sale de lo normal.</p><p>El botón naranja te lleva al paso siguiente. La demo no envía mensajes ni reserva citas reales, y los cambios duran hasta recargar.</p>${button("Empezar", "$('dialog').close();resetDemo()", "dark")}${button("Cerrar", "$('dialog').close()", "subtle")}`;
   $("dialog").showModal();
 }
 function render() {
@@ -141,7 +142,7 @@ function render() {
   $("nav").innerHTML = navOrder
     .map(
       (i) =>
-        `<button onclick="go(${i})" aria-label="${names[i]}, ${channels[i]}" aria-pressed="${tab === i}">${icon(tabIcons[i])}<span class="caption"><small>0${navOrder.indexOf(i) + 1}</small><b>${names[i]}</b><span>${channels[i]}</span></span>${unread.has(i) ? '<span class="notification" role="img" aria-label="Hay novedades"></span>' : ""}</button>`,
+        `<button onclick="go(${i})" aria-label="${names[i]}, ${channels[i]}" aria-pressed="${tab === i}">${icon(tabIcons[i])}<span class="caption"><b>${names[i]}</b><span>${channels[i]}</span></span>${unread.has(i) ? '<span class="notification" role="img" aria-label="Hay novedades"></span>' : ""}</button>`,
     )
     .join("");
   $("section").innerHTML = [dashboard, whatsapp, desk, worker][tab]();
@@ -546,9 +547,10 @@ function respond(accept) {
   mode = 0;
   const damp = items[0];
   if (accept) {
+    approvedInChat = telegramActive;
     job = 1;
     unread.add(3);
-    addEvent("Hoy", "María", `Aprueba la visita para ${when()}`);
+    addEvent("Hoy", "María", `Aprueba la visita para ${when()} desde ${telegramActive ? "Telegram" : "el panel web"}`);
     historyWorker.push(
       msg(
         `${photo}<b>${urgent ? "Urgente. " : ""}Trabajo #${ref}${reopened ? " (reabierto)" : ""}</b><br>Humedad en el techo, ${urgent ? "cae agua" : "sin goteo"}<br>Las Encinas, B 3ºA<br>${slot}<br><br>${floorPlan({ mini: true, marks: [{ room: damp.room, text: "1", hot: urgent }], title: "Estancia del aviso en el plano" })}<b>${rooms[damp.room].name}.</b> Ubicación de la llave de paso sin confirmar.<br><br>¿Puedes ir a esa hora?`,
@@ -559,7 +561,7 @@ function respond(accept) {
     unread.add(1);
     historyWA.push(msg("María necesita otra hora. " + offer()));
   }
-  render();
+  go(2);
 }
 function workerReply(accept) {
   unread.add(1);
@@ -677,8 +679,8 @@ function telegram() {
     );
     if (approved)
       chat +=
-        msg(urgent ? "Enviar fontanero hoy" : "Aprobar visita", true) +
-        msg("Hecho. Le he pasado el trabajo a Aguaclara y espero su respuesta.") +
+        (approvedInChat ? msg(urgent ? "Enviar fontanero hoy" : "Aprobar visita", true) : msg("Has aprobado la visita desde el panel web.")) +
+        msg("Le he pasado el trabajo a Aguaclara." + (job === 1 ? " Espero su respuesta." : "")) +
         (job >= 2 ? msg("Aguaclara acepta. He añadido la cita a tu calendario y he enviado la confirmación a Lucía por email y WhatsApp.") : "") +
         (job >= 3 ? msg(fixed + "Aguaclara ha terminado. Le he pedido el visto bueno a Lucía.") : "") +
         (job === 4 ? msg("Lucía confirma que está arreglado. El aviso #" + ref + " queda resuelto.") : "");
@@ -709,6 +711,7 @@ function telegram() {
   return phone(chat, actions);
 }
 function openingPreview() {
+  historyWorker = [day("Hoy"), msg(workerGreeting)];
   items = readItems(plain(sample));
   historyWA = [day("Hoy"), msg(photo + sample, true), msg(askNext())];
 }
