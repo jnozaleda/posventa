@@ -28,3 +28,6 @@ token*.json
 node_modules/
 uploads/
 backups/
+
+# Base local de la simulación de WhatsApp
+whatsapp-simulacion.sqlite*
