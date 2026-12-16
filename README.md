@@ -41,6 +41,10 @@ Usa solo datos e imágenes de prueba. Los cambios y las fotos se guardan en `loc
 
 Para borrar los cambios locales de la demo, entra en **Preferencias → Restablecer datos de ejemplo** y confirma. No introduzcas credenciales ni datos reales de compradores.
 
+## Simulación local de WhatsApp
+
+El webhook de pruebas se ejecuta por separado con Node.js 24 y SQLite. El [recorrido de simulación](simulacion/whatsapp/README.md) incluye cómo probar el registro, el hilo y el escalado con datos ficticios.
+
 ## Producto y planificación
 
 - [Clara, el asistente de posventa por Telegram, correo y web](docs/clara.md)
